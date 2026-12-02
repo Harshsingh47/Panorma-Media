@@ -1,3 +1,4 @@
+import './lib/env';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -14,6 +15,7 @@ import { sendError } from './lib/api-response';
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
 
   const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3000')
     .split(',')
@@ -58,3 +60,7 @@ export function createApp() {
 
   return app;
 }
+
+const app = createApp();
+
+export default app;
