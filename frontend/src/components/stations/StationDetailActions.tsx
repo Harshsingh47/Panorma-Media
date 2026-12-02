@@ -39,7 +39,7 @@ export function StationDetailActions({ station }: { station: StationCardDTO }) {
       <button
         type="button"
         onClick={() => playStation(station)}
-        className="inline-flex h-12 items-center gap-2.5 rounded-full bg-indigo-600 px-6 text-sm font-semibold text-white shadow-md transition hover:bg-indigo-500 cursor-pointer"
+        className="font-display inline-flex h-12 items-center gap-2.5 rounded-full bg-[#f96b07] px-6 text-xs font-bold uppercase tracking-[0.14em] text-white shadow-md transition hover:bg-[#e05b00] cursor-pointer"
       >
         {isConnecting ? (
           <Loader2 className="h-5 w-5 animate-spin" />

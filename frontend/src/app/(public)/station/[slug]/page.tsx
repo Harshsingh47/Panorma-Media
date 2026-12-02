@@ -54,12 +54,12 @@ export default async function StationDetailPage({
 
   return (
     <div className="pb-16">
-      {/* Dark Studio Hero Banner */}
-      <section className="bg-slate-900 text-white">
+      {/* Classic-Modern Studio Banner */}
+      <section className="bg-[#111315] text-white border-b border-zinc-800">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div className="flex items-start gap-5">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-indigo-600/25 text-2xl font-bold text-indigo-300 ring-1 ring-indigo-500/40 sm:h-24 sm:w-24">
+              <div className="font-display flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-[#f96b07]/15 text-3xl font-bold text-[#f96b07] ring-1 ring-[#f96b07]/40 sm:h-24 sm:w-24">
                 {station.name.slice(0, 2).toUpperCase()}
               </div>
               <div>
@@ -71,16 +71,16 @@ export default async function StationDetailPage({
                   {station.isDemoFixture ? <Badge variant="warn">Demo Fixture</Badge> : null}
                 </div>
 
-                <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
+                <h1 className="font-display mt-3 text-3xl font-bold uppercase tracking-tight sm:text-4xl">
                   {station.name}
                 </h1>
                 {station.tagline ? (
-                  <p className="mt-1.5 text-base text-slate-300">{station.tagline}</p>
+                  <p className="mt-1.5 text-base text-zinc-300">{station.tagline}</p>
                 ) : null}
 
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-slate-400">
+                <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-zinc-400">
                   <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4 text-indigo-400" />
+                    <MapPin className="h-4 w-4 text-[#f96b07]" />
                     {[station.city?.name, station.state?.name, station.country.name]
                       .filter(Boolean)
                       .join(', ')}
@@ -91,12 +91,12 @@ export default async function StationDetailPage({
             </div>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 pt-6">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800 pt-6">
             <StationDetailActions station={station} />
             {isOwnedByCurrentUser ? (
               <Link
                 href={`/station/${station.slug}/ads`}
-                className="inline-flex h-11 items-center gap-2 rounded-full border border-indigo-400/40 bg-indigo-500/15 px-5 text-sm font-semibold text-indigo-200 transition hover:bg-indigo-500/25"
+                className="inline-flex h-11 items-center gap-2 rounded-full border border-[#f96b07]/50 bg-[#f96b07]/15 px-5 text-sm font-semibold text-[#ff9f5a] transition hover:bg-[#f96b07]/25"
               >
                 <Megaphone className="h-4 w-4" />
                 Manage My Station Ads

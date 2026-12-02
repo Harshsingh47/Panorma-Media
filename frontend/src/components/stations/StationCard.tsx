@@ -41,7 +41,7 @@ export function StationCard({ station }: StationCardProps) {
     .toUpperCase();
 
   return (
-    <article className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg">
+    <article className="group flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_2px_12px_rgba(17,19,21,0.04)] transition-all hover:-translate-y-0.5 hover:border-[#f96b07]/50 hover:shadow-lg">
       <div>
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3.5">
@@ -50,10 +50,10 @@ export function StationCard({ station }: StationCardProps) {
               <img
                 src={station.logoUrl}
                 alt={`${station.name} logo`}
-                className="h-14 w-14 shrink-0 rounded-xl border border-slate-100 object-cover"
+                className="h-14 w-14 shrink-0 rounded-xl border border-zinc-100 object-cover"
               />
             ) : (
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-base font-bold text-indigo-600 ring-1 ring-indigo-100">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#111315] font-display text-lg font-bold tracking-wider text-[#f96b07]">
                 {initials || <Radio className="h-6 w-6" />}
               </div>
             )}
@@ -61,12 +61,12 @@ export function StationCard({ station }: StationCardProps) {
             <div className="min-w-0">
               <Link
                 href={`/station/${station.slug}`}
-                className="block truncate text-base font-semibold text-slate-900 group-hover:text-indigo-600"
+                className="block truncate font-display text-base font-bold tracking-tight text-[#111315] group-hover:text-[#f96b07]"
               >
                 {station.name}
               </Link>
-              <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-zinc-500">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#f96b07]" />
                 <span>
                   {station.city ? `${station.city.name}, ` : ''}
                   {station.country.name}
@@ -82,8 +82,8 @@ export function StationCard({ station }: StationCardProps) {
             className={cn(
               'shrink-0 rounded-full p-2 transition cursor-pointer',
               fav
-                ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
-                : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'
+                ? 'bg-[#fff4ec] text-[#f96b07] hover:bg-[#ffe8d6]'
+                : 'text-zinc-400 hover:bg-zinc-100 hover:text-[#111315]'
             )}
           >
             <Heart className={cn('h-4 w-4', fav && 'fill-current')} />
@@ -107,42 +107,42 @@ export function StationCard({ station }: StationCardProps) {
           <Badge variant="brand">{primaryCategory}</Badge>
           <Badge variant="neutral">{station.language.name}</Badge>
           {station.isDemoFixture ? (
-            <Badge variant="warn">Demo Fixture</Badge>
+            <Badge variant="warn">Demo</Badge>
           ) : null}
         </div>
       </div>
 
-      <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+      <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => playStation(station)}
             aria-label={isPlaying ? `Pause ${station.name}` : `Play ${station.name}`}
             className={cn(
-              'inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition cursor-pointer',
+              'inline-flex h-9 items-center gap-2 rounded-full px-4 font-display text-xs font-bold uppercase tracking-wider transition cursor-pointer',
               isPlaying
-                ? 'bg-slate-900 text-white hover:bg-slate-800'
-                : 'bg-indigo-600 text-white hover:bg-indigo-700'
+                ? 'bg-[#111315] text-white hover:bg-zinc-800'
+                : 'bg-[#f96b07] text-white hover:bg-[#e05b00]'
             )}
           >
             {isConnecting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : isPlaying ? (
-              <Pause className="h-4 w-4" />
+              <Pause className="h-3.5 w-3.5" />
             ) : (
-              <Play className="h-4 w-4 fill-current" />
+              <Play className="h-3.5 w-3.5 fill-current" />
             )}
             <span>{isConnecting ? 'Tuning…' : isPlaying ? 'Pause' : 'Listen Live'}</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-slate-500">
+        <div className="flex items-center gap-3 text-xs text-zinc-500">
           <span>{formatPlayCount(station.playCount)} plays</span>
           <Link
             href={`/station/${station.slug}`}
-            className="font-medium text-indigo-600 hover:text-indigo-700"
+            className="font-semibold text-[#111315] hover:text-[#f96b07]"
           >
-            Details →
+            Station →
           </Link>
         </div>
       </div>

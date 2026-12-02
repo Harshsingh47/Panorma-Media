@@ -6,12 +6,12 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const variantMap: Record<NonNullable<BadgeProps['variant']>, string> = {
-  neutral: 'bg-slate-100 text-slate-700 border-slate-200',
+  neutral: 'bg-zinc-100 text-zinc-700 border-zinc-200',
   live: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  warn: 'bg-amber-50 text-amber-700 border-amber-200',
+  warn: 'bg-amber-50 text-amber-800 border-amber-200',
   error: 'bg-red-50 text-red-700 border-red-200',
-  brand: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  dark: 'bg-slate-800 text-slate-100 border-slate-700',
+  brand: 'bg-[#fff4ec] text-[#d95600] border-[#f96b07]/25',
+  dark: 'bg-[#111315] text-white border-zinc-700',
 };
 
 export function Badge({ className, variant = 'neutral', ...props }: BadgeProps) {

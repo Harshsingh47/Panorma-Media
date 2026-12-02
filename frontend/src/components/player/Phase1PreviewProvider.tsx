@@ -209,33 +209,37 @@ export function Phase1PreviewProvider({ children }: { children: React.ReactNode 
         <div
           role="region"
           aria-label="Global radio player"
-          className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-800 bg-slate-900 text-white shadow-2xl"
+          className="fixed inset-x-0 bottom-0 z-50 border-t border-zinc-800 bg-[#111315] text-white shadow-2xl"
         >
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600/20 text-indigo-400 ring-1 ring-indigo-500/30">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f96b07]/15 text-[#f96b07] ring-1 ring-[#f96b07]/35">
                 <Radio className="h-5 w-5" />
               </div>
               <div className="min-w-0">
                 <Link
                   href={`/station/${currentStation.slug}`}
-                  className="block truncate text-sm font-semibold text-white hover:text-indigo-300"
+                  className="block truncate font-display text-sm font-bold text-white hover:text-[#f96b07]"
                 >
                   {currentStation.name}
                 </Link>
-                <div className="flex items-center gap-2 text-xs text-slate-400">
+                <div className="flex items-center gap-2 text-xs text-zinc-400">
                   <span className="truncate">
                     {currentStation.city ? `${currentStation.city.name}, ` : ''}
                     {currentStation.country.name} · {currentStation.language.name}
                   </span>
                   {playbackState === 'playing' && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      LIVE
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f96b07]/15 px-2 py-0.5 text-[11px] font-bold text-[#f96b07]">
+                      <span className="flex h-2.5 items-end gap-0.5" aria-hidden="true">
+                        <span className="h-2.5 w-0.5 rounded-full bg-[#f96b07] animate-eq-1" />
+                        <span className="h-2.5 w-0.5 rounded-full bg-white animate-eq-2" />
+                        <span className="h-2.5 w-0.5 rounded-full bg-[#f96b07] animate-eq-3" />
+                      </span>
+                      ON AIR
                     </span>
                   )}
                   {playbackState === 'connecting' && (
-                    <span className="text-amber-300">Connecting…</span>
+                    <span className="text-amber-300">Tuning…</span>
                   )}
                 </div>
               </div>
@@ -253,7 +257,7 @@ export function Phase1PreviewProvider({ children }: { children: React.ReactNode 
                 type="button"
                 onClick={togglePlayPause}
                 aria-label={playbackState === 'playing' ? 'Pause radio' : 'Play radio'}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-white transition hover:bg-indigo-500 cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f96b07] text-white transition hover:bg-[#e05b00] cursor-pointer"
               >
                 {playbackState === 'connecting' ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
@@ -281,7 +285,7 @@ export function Phase1PreviewProvider({ children }: { children: React.ReactNode 
                   value={isMuted ? 0 : volume}
                   onChange={(e) => setVolume(Number(e.target.value))}
                   aria-label="Volume"
-                  className="h-1.5 w-20 accent-indigo-500 cursor-pointer"
+                  className="h-1.5 w-20 accent-[#f96b07] cursor-pointer"
                 />
               </div>
 

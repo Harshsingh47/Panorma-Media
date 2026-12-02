@@ -6,40 +6,111 @@ import { usePathname, useRouter } from 'next/navigation';
 import { LogOut, Megaphone, Menu, Radio, Search, UserCheck, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/components/auth/AuthContext';
+import { useAudioPreview } from '@/components/player/Phase1PreviewProvider';
 
 const navLinks = [
   { href: '/', label: 'Home' },
-  { href: '/explore', label: 'Explore Stations' },
-  { href: '/categories', label: 'Categories' },
+  { href: '/explore', label: 'Stations' },
+  { href: '/categories', label: 'Genres' },
   { href: '/locations', label: 'Locations' },
-  { href: '/register-station', label: 'Register Station' },
+  { href: '/register-station', label: 'Register' },
+  { href: '/contact', label: 'Contact' },
 ];
 
 export function PublicHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { currentStation, playbackState } = useAudioPreview();
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = searchQuery.trim();
     router.push(trimmed ? `/explore?q=${encodeURIComponent(trimmed)}` : '/explore');
     setMobileOpen(false);
+    setSearchOpen(false);
   };
 
   const firstOwnedStation = user?.ownedStations[0];
+  const onAirName = currentStation?.name ?? 'Mumbai Beats FM (Demo)';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur-md">
+      {/* Classic Top On-Air Broadcast Strip */}
+      <div className="border-b border-zinc-100 bg-zinc-50/90">
+        <div className="mx-auto flex h-8 max-w-7xl items-center justify-between px-4 text-[11px] sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2 text-zinc-600">
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#fff4ec] text-[#f96b07]">
+              <Radio className="h-3 w-3" />
+            </span>
+            <span className="font-semibold uppercase tracking-wider text-zinc-400">On Air:</span>
+            <span className="truncate font-bold uppercase tracking-wide text-[#111315]">
+              {onAirName}
+            </span>
+            <span className="hidden items-end gap-0.5 sm:inline-flex" aria-hidden="true">
+              <span
+                className={cn(
+                  'h-2.5 w-0.5 rounded-full bg-zinc-400',
+                  playbackState === 'playing' && 'bg-[#f96b07] animate-eq-1'
+                )}
+              />
+              <span
+                className={cn(
+                  'h-3.5 w-0.5 rounded-full bg-zinc-500',
+                  playbackState === 'playing' && 'bg-[#f96b07] animate-eq-2'
+                )}
+              />
+              <span
+                className={cn(
+                  'h-2 w-0.5 rounded-full bg-zinc-400',
+                  playbackState === 'playing' && 'bg-[#f96b07] animate-eq-3'
+                )}
+              />
+              <span
+                className={cn(
+                  'h-3 w-0.5 rounded-full bg-zinc-500',
+                  playbackState === 'playing' && 'bg-[#f96b07] animate-eq-1'
+                )}
+              />
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3 text-[11px] font-medium text-zinc-500">
+            <Link href="/about" className="hidden hover:text-[#111315] sm:inline">
+              About
+            </Link>
+            <Link href="/admin/stations" className="hover:text-[#111315]">
+              Admin
+            </Link>
+            {!user ? (
+              <Link href="/login" className="font-semibold text-[#f96b07] hover:underline">
+                Owner Login
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Clean Navigation */}
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex shrink-0 items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-            <Radio className="h-5 w-5" />
-          </span>
-          <span className="text-lg font-bold tracking-tight text-slate-900">
-            Panorma <span className="text-indigo-600">Media</span>
+          <div className="leading-none">
+            <span className="font-display text-xl font-black uppercase tracking-tight text-[#f96b07]">
+              PANORMA
+            </span>
+            <span className="block text-[9px] font-semibold uppercase tracking-[0.34em] text-zinc-500">
+              RADIO ONLINE
+            </span>
+          </div>
+          <span className="flex items-center gap-0.5 pl-1" aria-hidden="true">
+            <span className="h-2.5 w-0.5 rounded-full bg-[#111315]" />
+            <span className="h-4 w-0.5 rounded-full bg-[#f96b07]" />
+            <span className="h-3 w-0.5 rounded-full bg-[#111315]" />
+            <span className="h-5 w-0.5 rounded-full bg-[#111315]" />
+            <span className="h-2.5 w-0.5 rounded-full bg-[#f96b07]" />
           </span>
         </Link>
 
@@ -52,10 +123,10 @@ export function PublicHeader() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  'rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                  'rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-[0.12em] transition-all',
                   active
-                    ? 'bg-indigo-50 text-indigo-700'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'border border-[#111315] bg-white text-[#111315] shadow-xs'
+                    : 'text-zinc-600 hover:bg-zinc-100 hover:text-[#111315]'
                 )}
               >
                 {item.label}
@@ -65,41 +136,47 @@ export function PublicHeader() {
         </nav>
 
         <div className="hidden items-center gap-2.5 md:flex">
-          <form onSubmit={handleSearch} className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search stations..."
-              aria-label="Search radio stations"
-              className="h-9 w-40 rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:w-56 focus:border-indigo-500 focus:bg-white focus:outline-none transition-all"
-            />
-          </form>
+          {searchOpen ? (
+            <form onSubmit={handleSearch} className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+              <input
+                autoFocus
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onBlur={() => {
+                  if (!searchQuery) setSearchOpen(false);
+                }}
+                placeholder="Search stations..."
+                aria-label="Search radio stations"
+                className="h-9 w-44 rounded-full border border-zinc-200 bg-zinc-50 pl-8 pr-3 text-xs text-[#111315] placeholder:text-zinc-400 focus:border-[#f96b07] focus:bg-white focus:outline-none"
+              />
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search stations"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition hover:border-zinc-300 hover:text-[#111315] cursor-pointer"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+          )}
 
           {user ? (
             <div className="flex items-center gap-2">
               {firstOwnedStation ? (
                 <Link
                   href={`/station/${firstOwnedStation.slug}/ads`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#fff4ec] px-3.5 text-xs font-bold text-[#d95600] ring-1 ring-[#f96b07]/25 hover:bg-[#ffe8d6]"
                 >
                   <Megaphone className="h-3.5 w-3.5" />
-                  My Station Ads
+                  My Ads
                 </Link>
               ) : null}
 
-              {user.role === 'ADMIN' ? (
-                <Link
-                  href="/admin/stations"
-                  className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Admin
-                </Link>
-              ) : null}
-
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-800">
-                <UserCheck className="h-3.5 w-3.5 text-indigo-600" />
+              <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-zinc-100 px-3 text-xs font-semibold text-[#111315]">
+                <UserCheck className="h-3.5 w-3.5 text-[#f96b07]" />
                 {user.fullName.split(' ')[0]}
               </span>
 
@@ -107,26 +184,19 @@ export function PublicHeader() {
                 type="button"
                 onClick={logout}
                 aria-label="Sign out"
-                className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+                className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100 hover:text-[#111315] cursor-pointer"
               >
                 <LogOut className="h-4 w-4" />
               </button>
             </div>
           ) : (
-            <>
-              <Link
-                href="/admin/stations"
-                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Admin
-              </Link>
-              <Link
-                href="/login"
-                className="rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
-              >
-                Login / Register
-              </Link>
-            </>
+            <Link
+              href="/explore"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#111315] px-5 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-[#f96b07]"
+            >
+              <Radio className="h-3.5 w-3.5 text-[#f96b07]" />
+              Listen Live
+            </Link>
           )}
         </div>
 
@@ -134,23 +204,23 @@ export function PublicHeader() {
           type="button"
           onClick={() => setMobileOpen((o) => !o)}
           aria-label="Toggle navigation menu"
-          className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 lg:hidden cursor-pointer"
+          className="rounded-xl p-2 text-[#111315] hover:bg-zinc-100 lg:hidden cursor-pointer"
         >
           {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
       </div>
 
       {mobileOpen ? (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
+        <div className="border-t border-zinc-200 bg-white px-4 py-4 lg:hidden">
           <form onSubmit={handleSearch} className="relative mb-4">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search stations, genres, cities..."
               aria-label="Search radio stations"
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-full border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-sm text-[#111315] focus:border-[#f96b07] focus:bg-white focus:outline-none"
             />
           </form>
           <div className="flex flex-col gap-1">
@@ -159,19 +229,19 @@ export function PublicHeader() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-[#111315] hover:bg-zinc-100"
               >
                 {item.label}
               </Link>
             ))}
-            <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
+            <div className="mt-3 flex gap-2 border-t border-zinc-100 pt-3">
               {user ? (
                 <>
                   {firstOwnedStation ? (
                     <Link
                       href={`/station/${firstOwnedStation.slug}/ads`}
                       onClick={() => setMobileOpen(false)}
-                      className="flex-1 rounded-xl bg-emerald-600 py-2 text-center text-sm font-medium text-white"
+                      className="flex-1 rounded-full bg-[#f96b07] py-2 text-center text-sm font-semibold text-white"
                     >
                       My Station Ads
                     </Link>
@@ -182,7 +252,7 @@ export function PublicHeader() {
                       logout();
                       setMobileOpen(false);
                     }}
-                    className="flex-1 rounded-xl border border-slate-200 py-2 text-center text-sm font-medium text-slate-700"
+                    className="flex-1 rounded-full border border-zinc-200 py-2 text-center text-sm font-medium text-[#111315]"
                   >
                     Logout ({user.fullName.split(' ')[0]})
                   </button>
@@ -192,16 +262,16 @@ export function PublicHeader() {
                   <Link
                     href="/register-station"
                     onClick={() => setMobileOpen(false)}
-                    className="flex-1 rounded-xl border border-slate-200 py-2 text-center text-sm font-medium text-slate-700"
+                    className="flex-1 rounded-full border border-zinc-200 py-2 text-center text-sm font-medium text-[#111315]"
                   >
                     Register Station
                   </Link>
                   <Link
                     href="/login"
                     onClick={() => setMobileOpen(false)}
-                    className="flex-1 rounded-xl bg-indigo-600 py-2 text-center text-sm font-medium text-white"
+                    className="flex-1 rounded-full bg-[#111315] py-2 text-center text-sm font-semibold text-white"
                   >
-                    Login / Register
+                    Owner Login
                   </Link>
                 </>
               )}
