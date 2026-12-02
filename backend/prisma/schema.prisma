@@ -1,0 +1,419 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum UserRole {
+  LISTENER
+  STATION_OWNER
+  ADVERTISER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  PENDING_VERIFICATION
+  SUSPENDED
+  DELETED
+}
+
+enum StationStatus {
+  DRAFT
+  PENDING
+  UNDER_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  REJECTED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum StationSourceType {
+  MANUAL_ADMIN
+  SELF_REGISTERED
+  RADIO_BROWSER
+}
+
+enum StreamStatus {
+  ONLINE
+  OFFLINE
+  CONNECTING
+  UNSTABLE
+  UNTESTED
+}
+
+enum StreamFormat {
+  MP3
+  AAC
+  HLS
+  OGG
+  UNKNOWN
+}
+
+enum CmsItemType {
+  HOMEPAGE_BANNER
+  FAQ
+  ANNOUNCEMENT
+  STATIC_PAGE
+  SITE_SETTING
+}
+
+model User {
+  id              String     @id @default(uuid())
+  email           String     @unique
+  passwordHash    String     @map("password_hash")
+  fullName        String     @map("full_name")
+  phone           String?
+  avatarUrl       String?    @map("avatar_url")
+  role            UserRole   @default(LISTENER)
+  status          UserStatus @default(ACTIVE)
+  emailVerifiedAt DateTime?  @map("email_verified_at")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  stationOwner    StationOwner?
+  applications    StationApplication[]
+
+  @@map("users")
+}
+
+model StationOwner {
+  id               String           @id @default(uuid())
+  userId           String           @unique @map("user_id")
+  organizationName String?          @map("organization_name")
+  contactEmail     String           @map("contact_email")
+  contactPhone     String?          @map("contact_phone")
+  verifiedAt       DateTime?        @map("verified_at")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stations StationManager[]
+
+  @@map("station_owners")
+}
+
+model StationManager {
+  id             String       @id @default(uuid())
+  stationId      String       @map("station_id")
+  stationOwnerId String       @map("station_owner_id")
+  role           String       @default("PRIMARY_OWNER")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  station      RadioStation @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  stationOwner StationOwner @relation(fields: [stationOwnerId], references: [id], onDelete: Cascade)
+
+  @@unique([stationId, stationOwnerId])
+  @@map("station_managers")
+}
+
+model StationApplication {
+  id                        String        @id @default(uuid())
+  stationId                 String?       @map("station_id")
+  applicantUserId           String        @map("applicant_user_id")
+  applicationType           String        @default("NEW_STATION") @map("application_type")
+  rightsDeclarationAccepted Boolean       @default(false) @map("rights_declaration_accepted")
+  status                    StationStatus @default(PENDING)
+  reviewerNotes             String?       @map("reviewer_notes")
+  createdAt                 DateTime      @default(now()) @map("created_at")
+  updatedAt                 DateTime      @updatedAt @map("updated_at")
+
+  station   RadioStation? @relation(fields: [stationId], references: [id], onDelete: SetNull)
+  applicant User          @relation(fields: [applicantUserId], references: [id], onDelete: Cascade)
+
+  @@map("station_applications")
+}
+
+model Country {
+  id       String         @id @default(uuid())
+  name     String
+  code     String         @unique @db.VarChar(2)
+  slug     String         @unique
+  isActive Boolean        @default(true) @map("is_active")
+  states   State[]
+  cities   City[]
+  stations RadioStation[]
+
+  @@map("countries")
+}
+
+model State {
+  id        String         @id @default(uuid())
+  countryId String         @map("country_id")
+  name      String
+  code      String?
+  slug      String
+  isActive  Boolean        @default(true) @map("is_active")
+  country   Country        @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  cities    City[]
+  stations  RadioStation[]
+
+  @@unique([countryId, slug])
+  @@map("states")
+}
+
+model City {
+  id        String         @id @default(uuid())
+  stateId   String         @map("state_id")
+  countryId String         @map("country_id")
+  name      String
+  slug      String
+  isActive  Boolean        @default(true) @map("is_active")
+  state     State          @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  country   Country        @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  stations  RadioStation[]
+
+  @@unique([stateId, slug])
+  @@map("cities")
+}
+
+model Language {
+  id       String         @id @default(uuid())
+  name     String
+  code     String         @unique
+  slug     String         @unique
+  isActive Boolean        @default(true) @map("is_active")
+  stations RadioStation[]
+
+  @@map("languages")
+}
+
+model Category {
+  id          String            @id @default(uuid())
+  name        String
+  slug        String            @unique
+  description String?
+  icon        String?
+  sortOrder   Int               @default(0) @map("sort_order")
+  isActive    Boolean           @default(true) @map("is_active")
+  stations    StationCategory[]
+
+  @@map("categories")
+}
+
+model RadioStation {
+  id                String            @id @default(uuid())
+  name              String
+  slug              String            @unique
+  tagline           String?
+  description       String            @db.Text
+  countryId         String            @map("country_id")
+  stateId           String?           @map("state_id")
+  cityId            String?           @map("city_id")
+  languageId        String            @map("language_id")
+  logoUrl             String?           @map("logo_url")
+  logoKey             String?           @map("logo_key")
+  coverImageUrl       String?           @map("cover_image_url")
+  coverImageKey       String?           @map("cover_image_key")
+  websiteUrl        String?           @map("website_url")
+  contactEmail      String?           @map("contact_email")
+  contactPhone      String?           @map("contact_phone")
+  socialLinks       Json?             @map("social_links")
+  status            StationStatus     @default(PENDING)
+  sourceType        StationSourceType @default(MANUAL_ADMIN) @map("source_type")
+  externalSource    String?           @map("external_source")
+  externalUuid      String?           @unique @map("external_uuid")
+  isVerified          Boolean           @default(false) @map("is_verified")
+  rightsConfirmed     Boolean           @default(false) @map("rights_confirmed")
+  rightsConfirmedAt   DateTime?         @map("rights_confirmed_at")
+  verificationNotes   String?           @map("verification_notes") @db.Text
+  lastExternalCheckAt DateTime?         @map("last_external_check_at")
+  isDemoFixture       Boolean           @default(false) @map("is_demo_fixture")
+  isFeatured        Boolean           @default(false) @map("is_featured")
+  isTrending        Boolean           @default(false) @map("is_trending")
+  isRecommended     Boolean           @default(false) @map("is_recommended")
+  streamStatus      StreamStatus      @default(UNTESTED) @map("stream_status")
+  playCount         Int               @default(0) @map("play_count")
+  favouriteCount    Int               @default(0) @map("favourite_count")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+  publishedAt       DateTime?         @map("published_at")
+
+  country    Country           @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  state      State?            @relation(fields: [stateId], references: [id], onDelete: SetNull)
+  city       City?             @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  language   Language          @relation(fields: [languageId], references: [id], onDelete: Restrict)
+  categories   StationCategory[]
+  streams      StationStream[]
+  importLogs   DiscoveryImportLog[]
+  ads          Advertisement[]
+  managers     StationManager[]
+  applications StationApplication[]
+
+  @@index([status, isFeatured])
+  @@index([status, playCount(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([countryId, stateId, cityId])
+  @@index([languageId])
+  @@map("radio_stations")
+}
+
+model StationCategory {
+  stationId  String       @map("station_id")
+  categoryId String       @map("category_id")
+  station    RadioStation @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  category   Category     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([stationId, categoryId])
+  @@map("station_categories")
+}
+
+model StationStream {
+  id                  String       @id @default(uuid())
+  stationId           String       @map("station_id")
+  streamUrl           String       @map("stream_url")
+  resolvedStreamUrl   String?      @map("resolved_stream_url")
+  isPrimary           Boolean      @default(true) @map("is_primary")
+  priority            Int          @default(1)
+  format              StreamFormat @default(MP3)
+  codec               String?
+  bitrateKbps         Int?         @map("bitrate_kbps")
+  contentType         String?      @map("content_type")
+  status              StreamStatus @default(UNTESTED)
+  lastCheckedAt       DateTime?    @map("last_checked_at")
+  lastSuccessAt       DateTime?    @map("last_success_at")
+  lastFailureAt       DateTime?    @map("last_failure_at")
+  consecutiveFailures Int          @default(0) @map("consecutive_failures")
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt           DateTime     @updatedAt @map("updated_at")
+
+  station RadioStation @relation(fields: [stationId], references: [id], onDelete: Cascade)
+
+  @@index([stationId, isPrimary])
+  @@map("station_streams")
+}
+
+model CmsItem {
+  id          String      @id @default(uuid())
+  type        CmsItemType
+  key         String      @unique
+  title       String
+  content     Json
+  isPublished Boolean     @default(true) @map("is_published")
+  sortOrder   Int         @default(0) @map("sort_order")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  @@map("cms_items")
+}
+
+model DiscoveryImportLog {
+  id             String        @id @default(uuid())
+  externalSource String        @map("external_source")
+  externalUuid   String        @map("external_uuid")
+  stationId      String?       @map("station_id")
+  stationName    String        @map("station_name")
+  rawPayload     Json          @map("raw_payload")
+  importStatus   String        @map("import_status")
+  notes          String?
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  station RadioStation? @relation(fields: [stationId], references: [id], onDelete: SetNull)
+
+  @@index([externalUuid])
+  @@index([createdAt(sort: Desc)])
+  @@map("discovery_import_logs")
+}
+
+enum AdPlacementCode {
+  TOP_BANNER
+  BELOW_PLAYER
+  SIDEBAR
+  BOTTOM_BANNER
+  MOBILE_BANNER
+  FEATURED_PROMO
+}
+
+enum AdOwnershipScope {
+  STATION_OWNED
+  PLATFORM_CAMPAIGN
+}
+
+enum CampaignOwnershipType {
+  PLATFORM_SPONSORED
+  PLATFORM_PAID
+  PLATFORM_HOUSE
+}
+
+enum AdStatus {
+  DRAFT
+  PENDING_APPROVAL
+  ACTIVE
+  PAUSED
+  REJECTED
+  EXPIRED
+}
+
+enum AdMediaType {
+  BANNER
+  IMAGE
+  VIDEO
+}
+
+model AdPlacement {
+  id                String          @id @default(uuid())
+  code              AdPlacementCode @unique
+  name              String
+  recommendedWidth  Int             @map("recommended_width")
+  recommendedHeight Int             @map("recommended_height")
+  priorityWeight    Int             @default(1) @map("priority_weight")
+  isActive          Boolean         @default(true) @map("is_active")
+  advertisements    Advertisement[]
+
+  @@map("ad_placements")
+}
+
+model Campaign {
+  id             String                @id @default(uuid())
+  name           String
+  advertiserName String                @map("advertiser_name")
+  description    String?
+  ownershipType  CampaignOwnershipType @default(PLATFORM_PAID) @map("ownership_type")
+  priority       Int                   @default(10)
+  startDate      DateTime              @map("start_date")
+  endDate        DateTime              @map("end_date")
+  status         AdStatus              @default(ACTIVE)
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  advertisements Advertisement[]
+
+  @@index([status, startDate, endDate])
+  @@map("campaigns")
+}
+
+model Advertisement {
+  id               String           @id @default(uuid())
+  ownershipScope   AdOwnershipScope @default(PLATFORM_CAMPAIGN) @map("ownership_scope")
+  stationId        String?          @map("station_id")
+  campaignId       String?          @map("campaign_id")
+  placementId      String           @map("placement_id")
+  title            String
+  description      String?
+  badgeText        String?          @map("badge_text")
+  mediaType        AdMediaType      @default(BANNER) @map("media_type")
+  imageUrl         String?          @map("image_url")
+  imageKey         String?          @map("image_key")
+  destinationUrl   String           @map("destination_url")
+  ctaLabel         String           @default("Learn More") @map("cta_label")
+  accentColor      String           @default("indigo") @map("accent_color")
+  status           AdStatus         @default(ACTIVE)
+  startDate        DateTime         @map("start_date")
+  endDate          DateTime         @map("end_date")
+  impressionsCount Int              @default(0) @map("impressions_count")
+  clicksCount      Int              @default(0) @map("clicks_count")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+
+  station   RadioStation? @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  campaign  Campaign?     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  placement AdPlacement   @relation(fields: [placementId], references: [id], onDelete: Restrict)
+
+  @@index([placementId, status, startDate, endDate])
+  @@index([stationId, status])
+  @@map("advertisements")
+}
