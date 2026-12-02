@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "postinstall": "prisma generate",
+    "vercel-build": "prisma generate && tsc -p tsconfig.build.json",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "lint": "eslint src prisma",
