@@ -1,5 +1,6 @@
 import { Prisma, StationStatus, StreamStatus } from '@prisma/client';
 import { prisma } from '../db';
+import { withDbRetry } from '../db-retry';
 import { CategoryDTO, LocationTreeDTO, StationCardDTO } from '../../types/station';
 import { slugify } from '../validation/station';
 import { getStationPageAds } from './ads';
@@ -234,16 +235,18 @@ export async function getHomepageData() {
     return homepageCache.payload;
   }
 
-  const [stations, categories, locations] = await Promise.all([
-    prisma.radioStation.findMany({
-      where: { status: StationStatus.APPROVED },
-      orderBy: [{ isFeatured: 'desc' }, { playCount: 'desc' }],
-      take: 4,
-      include: stationInclude,
-    }),
-    getActiveCategories(),
-    getLocationTree(),
-  ]);
+  const [stations, categories, locations] = await withDbRetry(() =>
+    Promise.all([
+      prisma.radioStation.findMany({
+        where: { status: StationStatus.APPROVED },
+        orderBy: [{ isFeatured: 'desc' }, { playCount: 'desc' }],
+        take: 4,
+        include: stationInclude,
+      }),
+      getActiveCategories(),
+      getLocationTree(),
+    ])
+  );
 
   const serialized = stations.map(serializeStation);
   const payload = {
