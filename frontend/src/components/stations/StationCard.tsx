@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Heart, Loader2, MapPin, Pause, Play, Radio } from 'lucide-react';
 import { StationCardDTO } from '@/types/station';
 import { Badge } from '@/components/ui/badge';
@@ -24,6 +25,7 @@ const statusConfig: Record<
 };
 
 export function StationCard({ station }: StationCardProps) {
+  const router = useRouter();
   const { currentStation, playbackState, playStation, toggleFavourite, isFavourite } =
     useAudioPreview();
 
@@ -41,10 +43,13 @@ export function StationCard({ station }: StationCardProps) {
     .join('')
     .toUpperCase();
 
+  const stationHref = `/station/${station.slug}`;
+
   return (
     <article
+      onClick={() => router.push(stationHref)}
       className={cn(
-        'group flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-[0_2px_12px_rgba(17,19,21,0.04)] transition-all hover:-translate-y-0.5 hover:shadow-lg',
+        'group flex cursor-pointer flex-col justify-between rounded-2xl border bg-white p-5 shadow-[0_2px_12px_rgba(17,19,21,0.04)] transition-all hover:-translate-y-0.5 hover:shadow-lg',
         isPlaying || isConnecting
           ? 'border-[#f96b07] ring-2 ring-[#f96b07]/20'
           : 'border-zinc-200 hover:border-[#f96b07]/50'
@@ -68,14 +73,15 @@ export function StationCard({ station }: StationCardProps) {
 
             <div className="min-w-0">
               <Link
-                href={`/station/${station.slug}`}
+                href={stationHref}
+                onClick={(e) => e.stopPropagation()}
                 className="block truncate font-display text-base font-bold tracking-tight text-[#111315] group-hover:text-[#f96b07]"
               >
                 {station.name}
               </Link>
               <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-zinc-500">
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-[#f96b07]" />
-                <span>
+                <span className="truncate">
                   {station.city ? `${station.city.name}, ` : ''}
                   {station.country.name}
                 </span>
@@ -85,7 +91,10 @@ export function StationCard({ station }: StationCardProps) {
 
           <button
             type="button"
-            onClick={() => toggleFavourite(station.id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleFavourite(station.id);
+            }}
             aria-label={fav ? `Remove ${station.name} from favourites` : `Save ${station.name} to favourites`}
             className={cn(
               'shrink-0 rounded-full p-2 transition cursor-pointer',
@@ -134,14 +143,25 @@ export function StationCard({ station }: StationCardProps) {
         ) : null}
       </div>
 
-      <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-4">
-        <div className="flex items-center gap-3">
+      <div className="mt-4 space-y-3 border-t border-zinc-100 pt-3.5">
+        <div className="flex items-center justify-between text-[11px] font-medium text-zinc-500">
+          <span>{formatPlayCount(station.playCount)} plays</span>
+          <span>
+            {station.streams[0]?.format ?? 'MP3'}
+            {station.streams[0]?.bitrateKbps ? ` · ${station.streams[0].bitrateKbps}k` : ''}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => playStation(station)}
+            onClick={(e) => {
+              e.stopPropagation();
+              playStation(station);
+            }}
             aria-label={isPlaying ? `Pause ${station.name}` : `Play ${station.name}`}
             className={cn(
-              'inline-flex h-9 items-center gap-2 rounded-full px-4 font-display text-xs font-bold uppercase tracking-wider transition cursor-pointer',
+              'inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 font-display text-xs font-bold uppercase tracking-wider transition cursor-pointer',
               isPlaying
                 ? 'bg-[#111315] text-white hover:bg-zinc-800'
                 : 'bg-[#f96b07] text-white hover:bg-[#e05b00]'
@@ -156,13 +176,11 @@ export function StationCard({ station }: StationCardProps) {
             )}
             <span>{isConnecting ? 'Tuning…' : isPlaying ? 'Pause' : 'Listen Live'}</span>
           </button>
-        </div>
 
-        <div className="flex items-center gap-3 text-xs text-zinc-500">
-          <span>{formatPlayCount(station.playCount)} plays</span>
           <Link
-            href={`/station/${station.slug}`}
-            className="font-semibold text-[#111315] hover:text-[#f96b07]"
+            href={stationHref}
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-xs font-semibold text-[#111315] transition hover:border-[#f96b07] hover:bg-[#fff4ec] hover:text-[#f96b07]"
           >
             Station →
           </Link>

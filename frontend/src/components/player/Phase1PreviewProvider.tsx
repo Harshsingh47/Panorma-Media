@@ -27,6 +27,7 @@ interface AudioPreviewContextValue {
 const AudioPreviewContext = createContext<AudioPreviewContextValue | undefined>(undefined);
 
 const FAVOURITES_STORAGE_KEY = 'airwave_phase1_favourites';
+const ACTIVE_STATION_STORAGE_KEY = 'panorma_active_station_v1';
 
 export function Phase1PreviewProvider({ children }: { children: React.ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -46,17 +47,22 @@ export function Phase1PreviewProvider({ children }: { children: React.ReactNode 
           setFavourites(parsed.filter((id): id is string => typeof id === 'string'));
         }
       }
+      const savedStation = sessionStorage.getItem(ACTIVE_STATION_STORAGE_KEY);
+      if (savedStation) {
+        const parsedStation = JSON.parse(savedStation) as StationCardDTO;
+        if (parsedStation?.id && parsedStation?.slug) {
+          setCurrentStation(parsedStation);
+          setPlaybackState('paused');
+        }
+      }
     } catch {
-      // Ignore invalid localStorage data
+      // Ignore invalid storage data
     }
   }, []);
 
   useEffect(() => {
-    if (!audioRef.current) {
-      audioRef.current = new Audio();
-      audioRef.current.preload = 'none';
-    }
     const audio = audioRef.current;
+    if (!audio) return;
 
     const onPlaying = () => {
       setPlaybackState('playing');
@@ -83,8 +89,6 @@ export function Phase1PreviewProvider({ children }: { children: React.ReactNode 
       audio.removeEventListener('waiting', onWaiting);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('error', onError);
-      audio.pause();
-      audio.src = '';
     };
   }, []);
 
@@ -94,6 +98,11 @@ export function Phase1PreviewProvider({ children }: { children: React.ReactNode 
       audio.pause();
       audio.removeAttribute('src');
       audio.load();
+    }
+    try {
+      sessionStorage.removeItem(ACTIVE_STATION_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
     }
     setCurrentStation(null);
     setPlaybackState('idle');
@@ -105,7 +114,16 @@ export function Phase1PreviewProvider({ children }: { children: React.ReactNode 
       const audio = audioRef.current;
       if (!audio) return;
 
-      if (currentStation?.id === station.id) {
+      try {
+        sessionStorage.setItem(ACTIVE_STATION_STORAGE_KEY, JSON.stringify(station));
+      } catch {
+        // Ignore storage errors
+      }
+
+      const primaryStream = station.streams.find((s) => s.isPrimary) ?? station.streams[0];
+      const streamUrl = primaryStream?.resolvedStreamUrl ?? primaryStream?.streamUrl ?? '';
+
+      if (currentStation?.id === station.id && audio.src) {
         if (playbackState === 'playing' || playbackState === 'connecting') {
           audio.pause();
           setPlaybackState('paused');
@@ -119,11 +137,10 @@ export function Phase1PreviewProvider({ children }: { children: React.ReactNode 
         return;
       }
 
-      const primaryStream = station.streams.find((s) => s.isPrimary) ?? station.streams[0];
       setCurrentStation(station);
       setErrorMessage(null);
 
-      if (!primaryStream?.streamUrl) {
+      if (!streamUrl) {
         setPlaybackState('error');
         setErrorMessage('No stream URL configured for this station.');
         return;
@@ -131,7 +148,7 @@ export function Phase1PreviewProvider({ children }: { children: React.ReactNode 
 
       audio.pause();
       audio.loop = Boolean(station.isDemoFixture);
-      audio.src = primaryStream.resolvedStreamUrl ?? primaryStream.streamUrl;
+      audio.src = streamUrl;
       audio.volume = isMuted ? 0 : volume;
       setPlaybackState('connecting');
 
@@ -204,6 +221,7 @@ export function Phase1PreviewProvider({ children }: { children: React.ReactNode 
         isFavourite,
       }}
     >
+      <audio ref={audioRef} preload="none" playsInline className="hidden" />
       <div className={currentStation ? 'pb-24' : ''}>{children}</div>
 
       {currentStation ? (
@@ -270,6 +288,13 @@ export function Phase1PreviewProvider({ children }: { children: React.ReactNode 
             )}
 
             <div className="order-2 flex items-center gap-3 lg:order-3">
+              <Link
+                href={`/station/${currentStation.slug}`}
+                className="hidden whitespace-nowrap rounded-full border border-zinc-700 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-[#f96b07] hover:text-[#f96b07] sm:inline-flex"
+              >
+                Station Page →
+              </Link>
+
               <button
                 type="button"
                 onClick={togglePlayPause}

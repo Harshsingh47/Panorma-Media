@@ -64,7 +64,7 @@ export function AdBanner({ ad, variant = 'leaderboard', className }: AdBannerPro
   const ctaContent = (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition shadow-xs',
+        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition shadow-xs',
         theme.button
       )}
     >

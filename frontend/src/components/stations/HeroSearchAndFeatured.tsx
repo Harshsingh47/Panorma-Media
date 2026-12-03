@@ -20,8 +20,14 @@ import { useAudioPreview } from '@/components/player/Phase1PreviewProvider';
 import { FrequencyWaves } from '@/components/player/FrequencyWaves';
 import { cn } from '@/lib/utils';
 
-const DIAL_FREQUENCIES = ['93.5', '96.7', '99.5', '104.3'];
+const DEFAULT_DIAL_FREQUENCIES = ['92.7', '96.7', '99.5', '104.3'];
 const RULER_TICKS = ['88', '90', '92', '94', '96', '98', '100', '102', '104', '106', '108'];
+
+function resolveStationDialFreq(station: StationCardDTO | undefined, idx: number): string {
+  const match = station?.name.match(/\b(8[89]|9\d|10[0-8])\.\d\b/);
+  if (match) return match[0];
+  return DEFAULT_DIAL_FREQUENCIES[idx] ?? '96.7';
+}
 const EQ_BANDS = [
   { label: '60', defaultVal: 55 },
   { label: '150', defaultVal: 68 },
@@ -66,7 +72,7 @@ export function HeroSearchAndFeatured({
     0,
     dialStations.findIndex((s) => s.id === activeStation?.id)
   );
-  const activeFreq = DIAL_FREQUENCIES[activeIdx] ?? '96.7';
+  const activeFreq = resolveStationDialFreq(activeStation ?? undefined, activeIdx);
   const needlePct = ((Number(activeFreq) - 88) / (108 - 88)) * 100;
 
   const isPlayingActive =
@@ -283,9 +289,9 @@ export function HeroSearchAndFeatured({
                 </div>
               ) : null}
               <div className="relative h-6 border-b border-zinc-200">
-                {/* Active Orange Needle */}
+                {/* Active Orange Needle (non-blocking so preset ticks stay clickable) */}
                 <div
-                  className="absolute bottom-0 top-0 z-10 w-0.5 bg-[#f96b07] transition-all duration-300"
+                  className="pointer-events-none absolute bottom-0 top-0 z-10 w-0.5 bg-[#f96b07] transition-all duration-300"
                   style={{ left: `${needlePct}%` }}
                 >
                   <span className="absolute -left-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#f96b07] shadow-sm" />
@@ -293,7 +299,7 @@ export function HeroSearchAndFeatured({
 
                 {/* Clickable Station Presets on Dial */}
                 {dialStations.map((st, idx) => {
-                  const freq = DIAL_FREQUENCIES[idx] ?? '96.7';
+                  const freq = resolveStationDialFreq(st, idx);
                   const pct = ((Number(freq) - 88) / (108 - 88)) * 100;
                   return (
                     <button
@@ -303,13 +309,13 @@ export function HeroSearchAndFeatured({
                       onClick={() => selectStationAt(idx)}
                       style={{ left: `${pct}%` }}
                       className={cn(
-                        'absolute bottom-0 h-3.5 w-2 -translate-x-1/2 cursor-pointer transition',
+                        'absolute bottom-0 z-20 h-4 w-3 -translate-x-1/2 cursor-pointer transition',
                         idx === activeIdx
                           ? 'opacity-100'
-                          : 'opacity-45 hover:opacity-90'
+                          : 'opacity-50 hover:opacity-95'
                       )}
                     >
-                      <span className="mx-auto block h-full w-0.5 bg-zinc-400" />
+                      <span className="mx-auto block h-full w-0.5 bg-zinc-500" />
                     </button>
                   );
                 })}

@@ -35,7 +35,8 @@ export function PublicHeader() {
   };
 
   const firstOwnedStation = user?.ownedStations[0];
-  const onAirName = currentStation?.name ?? 'Mumbai Beats FM (Demo)';
+  const onAirName = currentStation?.name ?? 'BIG 92.7 FM';
+  const onAirHref = `/station/${currentStation?.slug ?? 'big-927-fm'}`;
 
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur-md">
@@ -47,9 +48,12 @@ export function PublicHeader() {
               <Radio className="h-3 w-3" />
             </span>
             <span className="font-semibold uppercase tracking-wider text-zinc-400">On Air:</span>
-            <span className="truncate font-bold uppercase tracking-wide text-[#111315]">
+            <Link
+              href={onAirHref}
+              className="truncate font-bold uppercase tracking-wide text-[#111315] hover:text-[#f96b07]"
+            >
               {onAirName}
-            </span>
+            </Link>
             <span className="hidden items-end gap-0.5 sm:inline-flex" aria-hidden="true">
               <span
                 className={cn(
