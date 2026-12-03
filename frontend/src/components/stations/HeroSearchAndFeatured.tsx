@@ -128,7 +128,7 @@ export function HeroSearchAndFeatured({
               </h1>
 
               <p className="mt-5 text-sm leading-relaxed text-[#52565e] sm:text-[15px]">
-                Experience the ultimate soundtrack of your day with Panorma Media.
+                Experience the ultimate soundtrack of your day with Panorama Group.
                 Broadcasting live 24/7 with handpicked stations, independent hosts,
                 and curated streams designed to elevate every moment.
               </p>

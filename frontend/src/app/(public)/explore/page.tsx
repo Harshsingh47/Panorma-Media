@@ -42,7 +42,7 @@ export default async function ExplorePage({
       <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
         <EmptyState
           title="Backend Service Unavailable"
-          description="Unable to reach the Panorma Media backend API. Ensure the backend server is running on BACKEND_URL (default http://localhost:4000)."
+          description="Unable to reach the Panorama Group backend API. Ensure the backend server is running on BACKEND_URL (default http://localhost:4000)."
         />
       </div>
     );

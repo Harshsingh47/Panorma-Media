@@ -5,11 +5,14 @@ import { Phase1PreviewProvider } from '@/components/player/Phase1PreviewProvider
 
 export const metadata: Metadata = {
   title: {
-    default: 'Panorma Media — Live Radio. Real Vibes.',
-    template: '%s | Panorma Media',
+    default: 'Panorama Group — Live Radio. Real Vibes.',
+    template: '%s | Panorama Group',
   },
   description:
-    'Discover and listen to live online radio stations from around the world. Classic broadcast clarity with modern streaming.',
+    'Discover and listen to live online radio stations from around the world. Classic broadcast clarity with modern streaming by Panorama Group.',
+  icons: {
+    icon: '/images/panorama-group-logo.png',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

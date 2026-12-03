@@ -29,7 +29,7 @@ export default async function AdminStationsPage() {
             <div className="flex items-center gap-6">
               <Link href="/" className="flex items-center gap-2 text-sm font-bold">
                 <Radio className="h-4 w-4 text-indigo-400" />
-                Panorma Media <span className="text-slate-400 font-normal">/ Admin</span>
+                Panorama Group <span className="text-slate-400 font-normal">/ Admin</span>
               </Link>
               <nav className="flex items-center gap-4 text-xs">
                 <Link href="/admin/stations" className="font-semibold text-indigo-300">

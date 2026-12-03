@@ -4,7 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 
 export const metadata = {
   title: 'Contact Us',
-  description: 'Contact Panorma Media for station partnerships, advertising inquiries, or copyright reports.',
+  description: 'Contact Panorama Group for station partnerships, advertising inquiries, or copyright reports.',
 };
 
 export default function ContactPage() {
@@ -20,21 +20,21 @@ export default function ContactPage() {
           <CardContent className="space-y-2">
             <Radio className="h-5 w-5 text-indigo-600" />
             <h2 className="text-sm font-bold text-slate-900">Station Partnerships</h2>
-            <p className="text-xs text-slate-600">stations@panormamedia.example.org</p>
+            <p className="text-xs text-slate-600">stations@panoramagroup.example.org</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="space-y-2">
             <Mail className="h-5 w-5 text-indigo-600" />
             <h2 className="text-sm font-bold text-slate-900">Advertising Desk</h2>
-            <p className="text-xs text-slate-600">ads@panormamedia.example.org</p>
+            <p className="text-xs text-slate-600">ads@panoramagroup.example.org</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="space-y-2">
             <ShieldAlert className="h-5 w-5 text-indigo-600" />
             <h2 className="text-sm font-bold text-slate-900">Copyright &amp; Takedowns</h2>
-            <p className="text-xs text-slate-600">compliance@panormamedia.example.org</p>
+            <p className="text-xs text-slate-600">compliance@panoramagroup.example.org</p>
           </CardContent>
         </Card>
       </div>

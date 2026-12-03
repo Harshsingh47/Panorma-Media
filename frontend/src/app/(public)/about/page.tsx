@@ -4,17 +4,17 @@ import { Card, CardContent } from '@/components/ui/card';
 
 export const metadata = {
   title: 'About Us',
-  description: 'Learn about Panorma Media, our global online radio directory, and broadcaster partnerships.',
+  description: 'Learn about Panorama Group, our global online radio directory, and broadcaster partnerships.',
 };
 
 export default function AboutPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
       <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
-        About Panorma Media
+        About Panorama Group
       </h1>
       <p className="mt-3 text-base leading-relaxed text-slate-600">
-        Panorma Media is a centralized multi-station online radio directory, streaming gateway, and advertising marketplace built to connect global listeners with verified local, regional, and international broadcasters.
+        Panorama Group is a centralized multi-station online radio directory, streaming gateway, and advertising marketplace built to connect global listeners with verified local, regional, and international broadcasters.
       </p>
 
       <div className="mt-10 grid gap-6 md:grid-cols-3">

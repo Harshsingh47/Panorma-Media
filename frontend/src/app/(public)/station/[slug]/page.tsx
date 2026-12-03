@@ -29,7 +29,7 @@ export async function generateMetadata({
     description: station.tagline ?? station.description.slice(0, 155),
     alternates: { canonical: `/station/${station.slug}` },
     openGraph: {
-      title: `${station.name} | Panorma Media`,
+      title: `${station.name} | Panorama Group`,
       description: station.tagline ?? station.description.slice(0, 155),
       type: 'website',
     },

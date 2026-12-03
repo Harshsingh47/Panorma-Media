@@ -16,7 +16,7 @@ import {
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('Seeding Panorma Media Demo (4 stations + active advertisements)...');
+  console.log('Seeding Panorama Group Demo (4 stations + active advertisements)...');
 
   // 1. Seed Categories
   const categoryData = [

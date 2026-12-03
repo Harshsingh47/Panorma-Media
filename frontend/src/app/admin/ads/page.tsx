@@ -21,7 +21,7 @@ export default async function AdminAdsPage() {
             <div className="flex items-center gap-6">
               <Link href="/" className="flex items-center gap-2 text-sm font-bold">
                 <Radio className="h-4 w-4 text-indigo-400" />
-                Panorma Media <span className="font-normal text-slate-400">/ Admin</span>
+                Panorama Group <span className="font-normal text-slate-400">/ Admin</span>
               </Link>
               <nav className="flex items-center gap-4 text-xs">
                 <Link href="/admin/stations" className="text-slate-300 hover:text-white">

@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { Radio } from 'lucide-react';
 
 export function PublicFooter() {
   return (
@@ -7,13 +6,16 @@ export function PublicFooter() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-8 md:grid-cols-4">
           <div className="md:col-span-2">
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#111315] text-[#f96b07]">
-                <Radio className="h-5 w-5" />
-              </span>
+            <Link href="/" className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/panorama-group-logo.png"
+                alt="Panorama Group"
+                className="h-12 w-12 shrink-0 rounded-xl border border-zinc-100 bg-white p-0.5 object-contain"
+              />
               <div className="leading-none">
                 <span className="font-display text-lg font-black uppercase tracking-tight text-[#111315]">
-                  PANORMA <span className="text-[#f96b07]">MEDIA</span>
+                  PANORAMA <span className="text-[#f96b07]">GROUP</span>
                 </span>
                 <span className="block text-[9px] font-semibold uppercase tracking-[0.28em] text-zinc-400">
                   RADIO ONLINE
@@ -50,7 +52,7 @@ export function PublicFooter() {
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-zinc-100 pt-6 text-xs text-zinc-400 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Panorma Media. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Panorama Group. All rights reserved.</p>
           <p>Live Online Radio Platform · Classic Broadcast, Modern Streaming</p>
         </div>
       </div>

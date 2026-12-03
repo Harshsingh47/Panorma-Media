@@ -414,7 +414,7 @@ export function RegisterStationForm({ categories, locations }: RegisterStationFo
               className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600"
             />
             <span>
-              <strong>Broadcasting &amp; Branding Rights Declaration:</strong> I confirm I am the authorized owner or representative of this radio station and hold legal rights to stream its audio and display its branding on Panorma Media.
+              <strong>Broadcasting &amp; Branding Rights Declaration:</strong> I confirm I am the authorized owner or representative of this radio station and hold legal rights to stream its audio and display its branding on Panorama Group.
             </span>
           </label>
 

@@ -6,6 +6,6 @@ const app = createApp();
 
 app.listen(port, () => {
   console.log(
-    `[Panorma Media Backend] API server listening on http://localhost:${port} (branch: ${process.env.NEON_BRANCH || 'local'})`
+    `[Panorama Group Backend] API server listening on http://localhost:${port} (branch: ${process.env.NEON_BRANCH || 'local'})`
   );
 });

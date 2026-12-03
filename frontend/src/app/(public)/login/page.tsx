@@ -75,7 +75,7 @@ export default function LoginPage() {
             </span>
             <div>
               <h1 className="text-2xl font-extrabold text-slate-900">
-                {tab === 'login' ? 'Sign In to Panorma Media' : 'Create Account'}
+                {tab === 'login' ? 'Sign In to Panorama Group' : 'Create Account'}
               </h1>
               <p className="text-xs text-slate-500">
                 Guest listening is always free — station owners sign in to manage ads.

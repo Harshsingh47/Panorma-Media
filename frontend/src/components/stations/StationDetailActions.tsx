@@ -22,7 +22,7 @@ export function StationDetailActions({ station }: { station: StationCardDTO }) {
       if (navigator.share) {
         await navigator.share({
           title: station.name,
-          text: station.tagline ?? `Listen live to ${station.name} on Panorma Media`,
+          text: station.tagline ?? `Listen live to ${station.name} on Panorama Group`,
           url: shareUrl,
         });
       } else if (navigator.clipboard) {

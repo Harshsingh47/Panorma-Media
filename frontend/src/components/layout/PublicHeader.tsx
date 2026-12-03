@@ -101,15 +101,21 @@ export function PublicHeader() {
       {/* Main Clean Navigation */}
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex shrink-0 items-center gap-2.5">
-          <div className="leading-none">
-            <span className="font-display text-xl font-black uppercase tracking-tight text-[#f96b07]">
-              PANORMA
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/panorama-group-logo.png"
+            alt="Panorama Group"
+            className="h-11 w-11 shrink-0 rounded-lg object-contain"
+          />
+          <div className="hidden leading-none sm:block">
+            <span className="font-display text-lg font-black uppercase tracking-tight text-[#111315]">
+              PANORAMA <span className="text-[#f96b07]">GROUP</span>
             </span>
-            <span className="block text-[9px] font-semibold uppercase tracking-[0.34em] text-zinc-500">
+            <span className="block text-[9px] font-semibold uppercase tracking-[0.3em] text-zinc-500">
               RADIO ONLINE
             </span>
           </div>
-          <span className="flex items-center gap-0.5 pl-1" aria-hidden="true">
+          <span className="hidden items-center gap-0.5 pl-1 xl:flex" aria-hidden="true">
             <span className="h-2.5 w-0.5 rounded-full bg-[#111315]" />
             <span className="h-4 w-0.5 rounded-full bg-[#f96b07]" />
             <span className="h-3 w-0.5 rounded-full bg-[#111315]" />
