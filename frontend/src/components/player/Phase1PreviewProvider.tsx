@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import Link from 'next/link';
 import { Loader2, Pause, Play, Radio, Volume2, VolumeX, X, AlertCircle } from 'lucide-react';
 import { StationCardDTO } from '@/types/station';
+import { FrequencyWaves } from '@/components/player/FrequencyWaves';
 
 type PlaybackState = 'idle' | 'connecting' | 'playing' | 'paused' | 'error';
 
@@ -250,7 +251,23 @@ export function Phase1PreviewProvider({ children }: { children: React.ReactNode 
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span className="line-clamp-2">{errorMessage}</span>
               </div>
-            ) : null}
+            ) : (
+              <div className="order-3 hidden flex-1 items-center justify-center px-6 md:flex lg:order-2">
+                <div className="flex w-full max-w-md items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/75 px-3.5 py-1.5">
+                  <span className="shrink-0 font-display text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                    {playbackState === 'playing' ? 'Signal Wave' : playbackState === 'connecting' ? 'Tuning' : 'Standby'}
+                  </span>
+                  <FrequencyWaves
+                    active={playbackState === 'playing' || playbackState === 'connecting'}
+                    muted={isMuted}
+                    volume={volume}
+                    variant="wave"
+                    tone="dark"
+                    className="h-8 flex-1"
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="order-2 flex items-center gap-3 lg:order-3">
               <button

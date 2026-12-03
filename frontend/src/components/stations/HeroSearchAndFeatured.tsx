@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { StationCardDTO } from '@/types/station';
 import { useAudioPreview } from '@/components/player/Phase1PreviewProvider';
+import { FrequencyWaves } from '@/components/player/FrequencyWaves';
 import { cn } from '@/lib/utils';
 
 const DIAL_FREQUENCIES = ['93.5', '96.7', '99.5', '104.3'];
@@ -70,6 +71,9 @@ export function HeroSearchAndFeatured({
 
   const isPlayingActive =
     activeStation && currentStation?.id === activeStation.id && playbackState === 'playing';
+  const isConnectingActive =
+    activeStation && currentStation?.id === activeStation.id && playbackState === 'connecting';
+  const isLiveWave = Boolean(isPlayingActive || isConnectingActive);
   const fav = activeStation ? isFavourite(activeStation.id) : false;
 
   const selectStationAt = (index: number, autoPlay = true) => {
@@ -261,8 +265,23 @@ export function HeroSearchAndFeatured({
               </button>
             </div>
 
-            {/* Analog Frequency Ruler */}
-            <div className="relative mt-4 w-full max-w-md pt-2">
+            {/* Analog Frequency Ruler + Live Frequency Wave */}
+            <div className="relative mt-3 w-full max-w-md pt-2">
+              {isLiveWave ? (
+                <div className="mb-1 flex items-center gap-2 rounded-lg bg-[#fff4ec] px-2.5 py-1">
+                  <span className="shrink-0 font-display text-[9px] font-bold uppercase tracking-widest text-[#f96b07]">
+                    {isConnectingActive ? 'Tuning' : 'Wave'}
+                  </span>
+                  <FrequencyWaves
+                    active={isLiveWave}
+                    muted={isMuted}
+                    volume={volume}
+                    variant="wave"
+                    tone="light"
+                    className="h-5 flex-1"
+                  />
+                </div>
+              ) : null}
               <div className="relative h-6 border-b border-zinc-200">
                 {/* Active Orange Needle */}
                 <div

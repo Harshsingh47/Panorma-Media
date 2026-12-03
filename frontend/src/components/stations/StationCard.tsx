@@ -5,6 +5,7 @@ import { Heart, Loader2, MapPin, Pause, Play, Radio } from 'lucide-react';
 import { StationCardDTO } from '@/types/station';
 import { Badge } from '@/components/ui/badge';
 import { useAudioPreview } from '@/components/player/Phase1PreviewProvider';
+import { FrequencyWaves } from '@/components/player/FrequencyWaves';
 import { cn, formatPlayCount } from '@/lib/utils';
 
 interface StationCardProps {
@@ -41,7 +42,14 @@ export function StationCard({ station }: StationCardProps) {
     .toUpperCase();
 
   return (
-    <article className="group flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_2px_12px_rgba(17,19,21,0.04)] transition-all hover:-translate-y-0.5 hover:border-[#f96b07]/50 hover:shadow-lg">
+    <article
+      className={cn(
+        'group flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-[0_2px_12px_rgba(17,19,21,0.04)] transition-all hover:-translate-y-0.5 hover:shadow-lg',
+        isPlaying || isConnecting
+          ? 'border-[#f96b07] ring-2 ring-[#f96b07]/20'
+          : 'border-zinc-200 hover:border-[#f96b07]/50'
+      )}
+    >
       <div>
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3.5">
@@ -110,6 +118,20 @@ export function StationCard({ station }: StationCardProps) {
             <Badge variant="warn">Demo</Badge>
           ) : null}
         </div>
+
+        {isPlaying || isConnecting ? (
+          <div className="mt-3.5 flex items-center gap-2.5 rounded-xl border border-[#f96b07]/25 bg-[#fff4ec] px-3 py-1.5">
+            <span className="shrink-0 font-display text-[10px] font-bold uppercase tracking-wider text-[#f96b07]">
+              {isConnecting ? 'Tuning' : 'Playing'}
+            </span>
+            <FrequencyWaves
+              active={isPlaying || isConnecting}
+              variant="wave"
+              tone="light"
+              className="h-6 flex-1"
+            />
+          </div>
+        ) : null}
       </div>
 
       <div className="mt-5 flex items-center justify-between border-t border-zinc-100 pt-4">

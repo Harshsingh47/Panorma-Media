@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { Check, Heart, Loader2, Pause, Play, Share2 } from 'lucide-react';
 import { StationCardDTO } from '@/types/station';
 import { useAudioPreview } from '@/components/player/Phase1PreviewProvider';
+import { FrequencyWaves } from '@/components/player/FrequencyWaves';
 
 export function StationDetailActions({ station }: { station: StationCardDTO }) {
-  const { currentStation, playbackState, playStation, toggleFavourite, isFavourite } =
+  const { currentStation, playbackState, isMuted, volume, playStation, toggleFavourite, isFavourite } =
     useAudioPreview();
   const [copied, setCopied] = useState(false);
 
@@ -68,6 +69,23 @@ export function StationDetailActions({ station }: { station: StationCardDTO }) {
         {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Share2 className="h-4 w-4" />}
         {copied ? 'Link Copied' : 'Share Station'}
       </button>
+
+      {isPlaying || isConnecting ? (
+        <div className="flex h-12 min-w-[200px] items-center gap-3 rounded-full border border-[#f96b07]/40 bg-zinc-900/90 px-4">
+          <span className="shrink-0 font-display text-[10px] font-bold uppercase tracking-widest text-[#f96b07]">
+            {isConnecting ? 'Tuning' : 'Live Wave'}
+          </span>
+          <FrequencyWaves
+            active={isPlaying || isConnecting}
+            muted={isMuted}
+            volume={volume}
+            variant="bars"
+            tone="dark"
+            barsCount={16}
+            className="h-6 w-28"
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
