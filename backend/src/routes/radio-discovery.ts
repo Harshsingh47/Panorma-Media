@@ -13,6 +13,8 @@ import {
   listImportedStationsForReview,
   reviewImportedStation,
 } from '../lib/services/discovery';
+import { invalidatePublicCatalogCache } from '../lib/services/stations';
+import { applyNoStoreHeaders } from '../middleware/http-cache';
 
 export const radioDiscoveryRouter = Router();
 
@@ -92,6 +94,7 @@ radioDiscoveryRouter.post('/import', async (req, res) => {
 
 radioDiscoveryRouter.get('/review', async (_req, res) => {
   try {
+    applyNoStoreHeaders(res);
     const stations = await listImportedStationsForReview();
     return sendSuccess(res, stations);
   } catch (error) {
@@ -111,6 +114,7 @@ radioDiscoveryRouter.patch('/review', async (req, res) => {
     if (!updated) {
       return sendError(res, 'NOT_FOUND', 'Station not found', 404);
     }
+    await invalidatePublicCatalogCache();
     return sendSuccess(res, updated);
   } catch (error) {
     const msg = error instanceof Error ? error.message : '';

@@ -56,12 +56,37 @@ function getBackendBaseUrl(): string {
   );
 }
 
-async function apiGet<T>(path: string, cookieHeader?: string): Promise<{ data: T; meta?: ApiMeta }> {
+interface ApiGetOptions {
+  cookieHeader?: string;
+  revalidateSeconds?: number;
+}
+
+function buildFetchCacheInit(opts?: ApiGetOptions): RequestInit {
+  if (opts?.cookieHeader) {
+    return {
+      cache: 'no-store',
+      headers: { cookie: opts.cookieHeader },
+    };
+  }
+  if (typeof opts?.revalidateSeconds === 'number' && opts.revalidateSeconds > 0) {
+    return {
+      next: { revalidate: opts.revalidateSeconds },
+    };
+  }
+  return { cache: 'no-store' };
+}
+
+async function apiGet<T>(
+  path: string,
+  cookieHeaderOrOpts?: string | ApiGetOptions
+): Promise<{ data: T; meta?: ApiMeta }> {
   const baseUrl = getBackendBaseUrl();
-  const res = await fetch(`${baseUrl}${path}`, {
-    cache: 'no-store',
-    ...(cookieHeader ? { headers: { cookie: cookieHeader } } : {}),
-  });
+  const opts =
+    typeof cookieHeaderOrOpts === 'string'
+      ? { cookieHeader: cookieHeaderOrOpts }
+      : cookieHeaderOrOpts;
+
+  const res = await fetch(`${baseUrl}${path}`, buildFetchCacheInit(opts));
   const json = (await res.json()) as ApiResponse<T>;
   if (!res.ok || !json.success || json.data === undefined) {
     throw new Error(json.error?.message || `Backend request failed (${res.status})`);
@@ -70,7 +95,9 @@ async function apiGet<T>(path: string, cookieHeader?: string): Promise<{ data: T
 }
 
 export async function fetchHomepageData(): Promise<HomepageDataDTO> {
-  const { data } = await apiGet<HomepageDataDTO>('/api/stations/homepage');
+  const { data } = await apiGet<HomepageDataDTO>('/api/stations/homepage', {
+    revalidateSeconds: 60,
+  });
   return data;
 }
 
@@ -82,7 +109,10 @@ export async function fetchStationsDirectory(
     if (val) search.set(key, val);
   }
   const qs = search.toString();
-  const { data, meta } = await apiGet<StationCardDTO[]>(`/api/stations${qs ? `?${qs}` : ''}`);
+  const { data, meta } = await apiGet<StationCardDTO[]>(
+    `/api/stations${qs ? `?${qs}` : ''}`,
+    { revalidateSeconds: 60 }
+  );
   return {
     items: data,
     meta: meta ?? { page: 1, limit: 12, total: data.length, totalPages: 1 },
@@ -105,10 +135,13 @@ export async function fetchStationBySlug(
   isOwnedByCurrentUser?: boolean;
 } | null> {
   const baseUrl = getBackendBaseUrl();
-  const res = await fetch(`${baseUrl}/api/stations/${encodeURIComponent(slug)}`, {
-    cache: 'no-store',
-    ...(cookieHeader ? { headers: { cookie: cookieHeader } } : {}),
-  });
+  const res = await fetch(
+    `${baseUrl}/api/stations/${encodeURIComponent(slug)}`,
+    buildFetchCacheInit({
+      cookieHeader: cookieHeader || undefined,
+      revalidateSeconds: cookieHeader ? undefined : 60,
+    })
+  );
   if (res.status === 404) return null;
   const json = (await res.json()) as ApiResponse<{
     station: StationCardDTO;
@@ -165,17 +198,24 @@ export async function fetchAdForPlacement(
 ): Promise<AdvertisementDTO | null> {
   const params = new URLSearchParams({ placement });
   if (stationId) params.set('stationId', stationId);
-  const { data } = await apiGet<AdvertisementDTO | null>(`/api/advertisements/serve?${params.toString()}`);
+  const { data } = await apiGet<AdvertisementDTO | null>(
+    `/api/advertisements/serve?${params.toString()}`,
+    { revalidateSeconds: 30 }
+  );
   return data;
 }
 
 export async function fetchActiveCategories(): Promise<CategoryDTO[]> {
-  const { data } = await apiGet<CategoryDTO[]>('/api/categories');
+  const { data } = await apiGet<CategoryDTO[]>('/api/categories', {
+    revalidateSeconds: 300,
+  });
   return data;
 }
 
 export async function fetchLocationTree(): Promise<LocationTreeDTO> {
-  const { data } = await apiGet<LocationTreeDTO>('/api/locations');
+  const { data } = await apiGet<LocationTreeDTO>('/api/locations', {
+    revalidateSeconds: 300,
+  });
   return data;
 }
 

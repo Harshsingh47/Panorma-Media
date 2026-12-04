@@ -21,6 +21,7 @@ vi.mock('../lib/db', () => ({
 
 import { stationsRouter } from './stations';
 import { radioDiscoveryRouter } from './radio-discovery';
+import { _resetCacheForTests } from '../lib/cache/redis-cache';
 
 function invokeRouter(
   router: Router,
@@ -29,8 +30,9 @@ function invokeRouter(
   body?: unknown,
   query?: Record<string, string>
 ) {
-  return new Promise<{ status: number; json: Record<string, unknown> }>((resolve) => {
+  return new Promise<{ status: number; json: Record<string, unknown>; headers: Record<string, string> }>((resolve) => {
     let statusCode = 200;
+    const headers: Record<string, string> = {};
     const req = {
       method,
       url,
@@ -45,19 +47,24 @@ function invokeRouter(
         statusCode = code;
         return this;
       },
+      setHeader(name: string, value: string | string[]) {
+        headers[name.toLowerCase()] = Array.isArray(value) ? value.join(', ') : String(value);
+        return this;
+      },
       json(payload: Record<string, unknown>) {
-        resolve({ status: statusCode, json: payload });
+        resolve({ status: statusCode, json: payload, headers });
         return this;
       },
     } as unknown as Response;
 
-    router(req, res, () => resolve({ status: 404, json: { success: false } }));
+    router(req, res, () => resolve({ status: 404, json: { success: false }, headers }));
   });
 }
 
 describe('Express backend routes', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
+    await _resetCacheForTests();
   });
 
   it('GET /api/stations validates invalid limit', async () => {
@@ -104,6 +111,14 @@ describe('Express backend routes', () => {
     expect(out.status).toBe(200);
     expect(out.json.success).toBe(true);
     expect((out.json.data as unknown[]).length).toBe(1);
+    expect(out.headers['cache-control']).toContain('public');
+    expect(out.headers['cache-control']).toContain('s-maxage=60');
+    expect(out.headers['x-cache']).toBe('MISS');
+
+    const cachedOut = await invokeRouter(stationsRouter, 'GET', '/', undefined, { country: 'india' });
+    expect(cachedOut.status).toBe(200);
+    expect(cachedOut.headers['x-cache']).toBe('HIT-MEMORY');
+    expect(mockFindMany).toHaveBeenCalledTimes(1);
   });
 
   it('GET /api/radio-discovery/search serves fixtures when requested', async () => {

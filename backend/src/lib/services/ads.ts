@@ -1,5 +1,6 @@
 import { AdMediaType, AdOwnershipScope, AdPlacementCode, AdStatus, Prisma } from '@prisma/client';
 import { prisma } from '../db';
+import { CacheHitSource, getOrSetCached } from '../cache/redis-cache';
 
 export interface AdvertisementDTO {
   id: string;
@@ -80,31 +81,42 @@ export function getAdPriorityScore(ad: AdWithRelations): number {
   return 200;
 }
 
+export async function serveAdForPlacementWithMeta(
+  placementCode: AdPlacementCode,
+  stationId?: string
+): Promise<{ value: AdvertisementDTO | null; source: CacheHitSource }> {
+  const key = stationId ? `ad:${placementCode}:${stationId}` : `ad:${placementCode}:platform`;
+  return getOrSetCached(key, 30, async () => {
+    const now = new Date();
+    const candidates = await prisma.advertisement.findMany({
+      where: {
+        status: AdStatus.ACTIVE,
+        startDate: { lte: now },
+        endDate: { gte: now },
+        placement: { code: placementCode, isActive: true },
+        OR: [
+          { ownershipScope: AdOwnershipScope.PLATFORM_CAMPAIGN },
+          ...(stationId
+            ? [{ ownershipScope: AdOwnershipScope.STATION_OWNED, stationId }]
+            : []),
+        ],
+      },
+      include: adInclude,
+    });
+
+    if (candidates.length === 0) return null;
+
+    candidates.sort((a, b) => getAdPriorityScore(b) - getAdPriorityScore(a));
+    return serializeAd(candidates[0]);
+  });
+}
+
 export async function serveAdForPlacement(
   placementCode: AdPlacementCode,
   stationId?: string
 ): Promise<AdvertisementDTO | null> {
-  const now = new Date();
-  const candidates = await prisma.advertisement.findMany({
-    where: {
-      status: AdStatus.ACTIVE,
-      startDate: { lte: now },
-      endDate: { gte: now },
-      placement: { code: placementCode, isActive: true },
-      OR: [
-        { ownershipScope: AdOwnershipScope.PLATFORM_CAMPAIGN },
-        ...(stationId
-          ? [{ ownershipScope: AdOwnershipScope.STATION_OWNED, stationId }]
-          : []),
-      ],
-    },
-    include: adInclude,
-  });
-
-  if (candidates.length === 0) return null;
-
-  candidates.sort((a, b) => getAdPriorityScore(b) - getAdPriorityScore(a));
-  return serializeAd(candidates[0]);
+  const { value } = await serveAdForPlacementWithMeta(placementCode, stationId);
+  return value;
 }
 
 export async function getHomepageAds(): Promise<{

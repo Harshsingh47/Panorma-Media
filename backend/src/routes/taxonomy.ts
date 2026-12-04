@@ -1,13 +1,20 @@
 import { Router } from 'express';
 import { sendError, sendSuccess } from '../lib/api-response';
-import { getActiveCategories, getLocationTree } from '../lib/services/stations';
+import { getActiveCategoriesWithMeta, getLocationTreeWithMeta } from '../lib/services/stations';
+import { applyPublicCacheHeaders } from '../middleware/http-cache';
 
 export const categoriesRouter = Router();
 export const locationsRouter = Router();
 
 categoriesRouter.get('/', async (_req, res) => {
   try {
-    const categories = await getActiveCategories();
+    const { value: categories, source } = await getActiveCategoriesWithMeta();
+    applyPublicCacheHeaders(res, {
+      maxAge: 60,
+      sMaxAge: 300,
+      staleWhileRevalidate: 600,
+      cacheSource: source,
+    });
     return sendSuccess(res, categories);
   } catch (error) {
     console.error('GET /api/categories error:', error);
@@ -17,7 +24,13 @@ categoriesRouter.get('/', async (_req, res) => {
 
 locationsRouter.get('/', async (_req, res) => {
   try {
-    const locations = await getLocationTree();
+    const { value: locations, source } = await getLocationTreeWithMeta();
+    applyPublicCacheHeaders(res, {
+      maxAge: 60,
+      sMaxAge: 300,
+      staleWhileRevalidate: 600,
+      cacheSource: source,
+    });
     return sendSuccess(res, locations);
   } catch (error) {
     console.error('GET /api/locations error:', error);

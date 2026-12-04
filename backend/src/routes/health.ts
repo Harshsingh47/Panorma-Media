@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { prisma } from '../lib/db';
+import { getCacheMode } from '../lib/cache/redis-cache';
 import { sendError, sendSuccess } from '../lib/api-response';
+import { applyNoStoreHeaders } from '../middleware/http-cache';
 import {
   getStorageBucketName,
   isNeonStorageConfigured,
@@ -10,6 +12,7 @@ import {
 export const healthRouter = Router();
 
 healthRouter.get('/', async (_req, res) => {
+  applyNoStoreHeaders(res);
   let dbConnected = false;
   let storageStatus: 'connected' | 'unconfigured' | 'error' = 'unconfigured';
 
@@ -40,6 +43,9 @@ healthRouter.get('/', async (_req, res) => {
     status: 'ok',
     database: 'connected',
     branch: process.env.NEON_BRANCH || 'unknown',
+    cache: {
+      mode: getCacheMode(),
+    },
     objectStorage: {
       status: storageStatus,
       bucket: getStorageBucketName(),

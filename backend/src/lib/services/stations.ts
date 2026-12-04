@@ -1,15 +1,25 @@
 import { Prisma, StationStatus, StreamStatus } from '@prisma/client';
 import { prisma } from '../db';
 import { withDbRetry } from '../db-retry';
+import {
+  buildStableQueryKey,
+  CacheHitSource,
+  getOrSetCached,
+  invalidatePublicCatalogCache,
+} from '../cache/redis-cache';
 import { CategoryDTO, LocationTreeDTO, StationCardDTO } from '../../types/station';
 import { slugify } from '../validation/station';
 import { getStationPageAds } from './ads';
 
-const HOMEPAGE_CACHE_TTL_MS = 30 * 1000;
-let homepageCache: { expiresAt: number; payload: unknown } | null = null;
+const HOMEPAGE_CACHE_TTL_SEC = 60;
+const DIRECTORY_CACHE_TTL_SEC = 60;
+const STATION_DETAIL_CACHE_TTL_SEC = 60;
+const TAXONOMY_CACHE_TTL_SEC = 300;
 
-export function invalidateHomepageCache() {
-  homepageCache = null;
+export { invalidatePublicCatalogCache };
+
+export async function invalidateHomepageCache(): Promise<void> {
+  await invalidatePublicCatalogCache();
 }
 
 const stationInclude = {
@@ -142,52 +152,76 @@ export function buildStationOrderBy(
   }
 }
 
-export async function queryPublicStations(params: StationDirectoryParams) {
+export async function queryPublicStationsWithMeta(params: StationDirectoryParams) {
   const page = Math.max(1, params.page ?? 1);
   const limit = Math.min(48, Math.max(1, params.limit ?? 12));
   const skip = (page - 1) * limit;
 
-  const where = buildPublicStationWhere(params);
-  const orderBy = buildStationOrderBy(params.sort);
+  const cacheKey = buildStableQueryKey('stations', {
+    q: params.q,
+    country: params.country,
+    state: params.state,
+    city: params.city,
+    language: params.language,
+    category: params.category,
+    streamStatus: params.streamStatus,
+    sort: params.sort ?? 'popular',
+    page,
+    limit,
+  });
 
-  const [rows, total] = await Promise.all([
-    prisma.radioStation.findMany({
-      where,
-      orderBy,
-      skip,
-      take: limit,
-      include: stationInclude,
-    }),
-    prisma.radioStation.count({ where }),
-  ]);
+  return getOrSetCached(cacheKey, DIRECTORY_CACHE_TTL_SEC, async () => {
+    const where = buildPublicStationWhere(params);
+    const orderBy = buildStationOrderBy(params.sort);
 
-  return {
-    items: rows.map(serializeStation),
-    meta: {
-      page,
-      limit,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
-    },
-  };
+    const [rows, total] = await withDbRetry(() =>
+      Promise.all([
+        prisma.radioStation.findMany({
+          where,
+          orderBy,
+          skip,
+          take: limit,
+          include: stationInclude,
+        }),
+        prisma.radioStation.count({ where }),
+      ])
+    );
+
+    return {
+      items: rows.map(serializeStation),
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
+  });
 }
 
-export async function getPublicStationBySlug(
+export async function queryPublicStations(params: StationDirectoryParams) {
+  const { value } = await queryPublicStationsWithMeta(params);
+  return value;
+}
+
+async function loadPublicStationBySlug(
   slug: string,
   viewerUserId?: string,
   viewerRole?: string
 ) {
-  const station = await prisma.radioStation.findUnique({
-    where: { slug },
-    include: {
-      ...stationInclude,
-      managers: {
-        select: {
-          stationOwner: { select: { userId: true } },
+  const station = await withDbRetry(() =>
+    prisma.radioStation.findUnique({
+      where: { slug },
+      include: {
+        ...stationInclude,
+        managers: {
+          select: {
+            stationOwner: { select: { userId: true } },
+          },
         },
       },
-    },
-  });
+    })
+  );
 
   if (!station) return null;
 
@@ -230,136 +264,184 @@ export async function getPublicStationBySlug(
   };
 }
 
-export async function getHomepageData() {
-  if (homepageCache && homepageCache.expiresAt > Date.now()) {
-    return homepageCache.payload;
+export async function getPublicStationBySlugWithMeta(
+  slug: string,
+  viewerUserId?: string,
+  viewerRole?: string
+): Promise<{
+  value: Awaited<ReturnType<typeof loadPublicStationBySlug>>;
+  source: CacheHitSource | 'bypass';
+}> {
+  if (viewerUserId) {
+    return {
+      value: await loadPublicStationBySlug(slug, viewerUserId, viewerRole),
+      source: 'bypass',
+    };
   }
-
-  const [stations, categories, locations] = await withDbRetry(() =>
-    Promise.all([
-      prisma.radioStation.findMany({
-        where: { status: StationStatus.APPROVED },
-        orderBy: [{ isFeatured: 'desc' }, { playCount: 'desc' }],
-        take: 4,
-        include: stationInclude,
-      }),
-      getActiveCategories(),
-      getLocationTree(),
-    ])
+  return getOrSetCached(`station:${slug}`, STATION_DETAIL_CACHE_TTL_SEC, () =>
+    loadPublicStationBySlug(slug)
   );
-
-  const serialized = stations.map(serializeStation);
-  const payload = {
-    featured: serialized,
-    popular: serialized,
-    trending: serialized,
-    recent: serialized,
-    recommended: serialized,
-    categories,
-    locations,
-    ads: {
-      topBanner: null,
-      belowPlayer: null,
-      bottomBanner: null,
-    },
-    promoBanner: null,
-  };
-
-  homepageCache = {
-    expiresAt: Date.now() + HOMEPAGE_CACHE_TTL_MS,
-    payload,
-  };
-
-  return payload;
 }
 
-export async function getActiveCategories(): Promise<CategoryDTO[]> {
-  const categories = await prisma.category.findMany({
-    where: { isActive: true },
-    orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-    include: {
-      _count: {
-        select: {
-          stations: {
-            where: {
-              station: { status: StationStatus.APPROVED },
-            },
-          },
-        },
+export async function getPublicStationBySlug(
+  slug: string,
+  viewerUserId?: string,
+  viewerRole?: string
+) {
+  const { value } = await getPublicStationBySlugWithMeta(slug, viewerUserId, viewerRole);
+  return value;
+}
+
+export async function getHomepageDataWithMeta() {
+  return getOrSetCached('homepage', HOMEPAGE_CACHE_TTL_SEC, async () => {
+    const [stations, categories, locations] = await withDbRetry(() =>
+      Promise.all([
+        prisma.radioStation.findMany({
+          where: { status: StationStatus.APPROVED },
+          orderBy: [{ isFeatured: 'desc' }, { playCount: 'desc' }],
+          take: 4,
+          include: stationInclude,
+        }),
+        getActiveCategories(),
+        getLocationTree(),
+      ])
+    );
+
+    const serialized = stations.map(serializeStation);
+    return {
+      featured: serialized,
+      popular: serialized,
+      trending: serialized,
+      recent: serialized,
+      recommended: serialized,
+      categories,
+      locations,
+      ads: {
+        topBanner: null,
+        belowPlayer: null,
+        bottomBanner: null,
       },
-    },
+      promoBanner: null,
+    };
   });
-
-  return categories.map((c) => ({
-    id: c.id,
-    name: c.name,
-    slug: c.slug,
-    description: c.description,
-    icon: c.icon,
-    stationCount: c._count.stations,
-  }));
 }
 
-export async function getLocationTree(): Promise<LocationTreeDTO> {
-  const [countries, languages] = await Promise.all([
-    prisma.country.findMany({
-      where: { isActive: true },
-      orderBy: { name: 'asc' },
-      include: {
-        _count: { select: { stations: { where: { status: StationStatus.APPROVED } } } },
-        states: {
-          where: { isActive: true },
-          orderBy: { name: 'asc' },
-          include: {
-            _count: { select: { stations: { where: { status: StationStatus.APPROVED } } } },
-            cities: {
-              where: { isActive: true },
-              orderBy: { name: 'asc' },
-              include: {
-                _count: { select: { stations: { where: { status: StationStatus.APPROVED } } } },
+export async function getHomepageData() {
+  const { value } = await getHomepageDataWithMeta();
+  return value;
+}
+
+export async function getActiveCategoriesWithMeta(): Promise<{
+  value: CategoryDTO[];
+  source: CacheHitSource;
+}> {
+  return getOrSetCached('categories', TAXONOMY_CACHE_TTL_SEC, async () => {
+    const categories = await withDbRetry(() =>
+      prisma.category.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        include: {
+          _count: {
+            select: {
+              stations: {
+                where: {
+                  station: { status: StationStatus.APPROVED },
+                },
               },
             },
           },
         },
-      },
-    }),
-    prisma.language.findMany({
-      where: { isActive: true },
-      orderBy: { name: 'asc' },
-      include: {
-        _count: { select: { stations: { where: { status: StationStatus.APPROVED } } } },
-      },
-    }),
-  ]);
+      })
+    );
 
-  return {
-    countries: countries.map((country) => ({
-      id: country.id,
-      name: country.name,
-      code: country.code,
-      slug: country.slug,
-      stationCount: country._count.stations,
-      states: country.states.map((state) => ({
-        id: state.id,
-        name: state.name,
-        slug: state.slug,
-        stationCount: state._count.stations,
-        cities: state.cities.map((city) => ({
-          id: city.id,
-          name: city.name,
-          slug: city.slug,
-          stationCount: city._count.stations,
+    return categories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+      description: c.description,
+      icon: c.icon,
+      stationCount: c._count.stations,
+    }));
+  });
+}
+
+export async function getActiveCategories(): Promise<CategoryDTO[]> {
+  const { value } = await getActiveCategoriesWithMeta();
+  return value;
+}
+
+export async function getLocationTreeWithMeta(): Promise<{
+  value: LocationTreeDTO;
+  source: CacheHitSource;
+}> {
+  return getOrSetCached('locations', TAXONOMY_CACHE_TTL_SEC, async () => {
+    const [countries, languages] = await withDbRetry(() =>
+      Promise.all([
+        prisma.country.findMany({
+          where: { isActive: true },
+          orderBy: { name: 'asc' },
+          include: {
+            _count: { select: { stations: { where: { status: StationStatus.APPROVED } } } },
+            states: {
+              where: { isActive: true },
+              orderBy: { name: 'asc' },
+              include: {
+                _count: { select: { stations: { where: { status: StationStatus.APPROVED } } } },
+                cities: {
+                  where: { isActive: true },
+                  orderBy: { name: 'asc' },
+                  include: {
+                    _count: { select: { stations: { where: { status: StationStatus.APPROVED } } } },
+                  },
+                },
+              },
+            },
+          },
+        }),
+        prisma.language.findMany({
+          where: { isActive: true },
+          orderBy: { name: 'asc' },
+          include: {
+            _count: { select: { stations: { where: { status: StationStatus.APPROVED } } } },
+          },
+        }),
+      ])
+    );
+
+    return {
+      countries: countries.map((country) => ({
+        id: country.id,
+        name: country.name,
+        code: country.code,
+        slug: country.slug,
+        stationCount: country._count.stations,
+        states: country.states.map((state) => ({
+          id: state.id,
+          name: state.name,
+          slug: state.slug,
+          stationCount: state._count.stations,
+          cities: state.cities.map((city) => ({
+            id: city.id,
+            name: city.name,
+            slug: city.slug,
+            stationCount: city._count.stations,
+          })),
         })),
       })),
-    })),
-    languages: languages.map((lang) => ({
-      id: lang.id,
-      name: lang.name,
-      code: lang.code,
-      slug: lang.slug,
-      stationCount: lang._count.stations,
-    })),
-  };
+      languages: languages.map((lang) => ({
+        id: lang.id,
+        name: lang.name,
+        code: lang.code,
+        slug: lang.slug,
+        stationCount: lang._count.stations,
+      })),
+    };
+  });
+}
+
+export async function getLocationTree(): Promise<LocationTreeDTO> {
+  const { value } = await getLocationTreeWithMeta();
+  return value;
 }
 
 export async function listAdminStations() {

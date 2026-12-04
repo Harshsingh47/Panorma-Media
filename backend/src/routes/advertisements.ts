@@ -10,16 +10,17 @@ import {
   listAllAdvertisements,
   recordAdClick,
   recordAdImpression,
-  serveAdForPlacement,
+  serveAdForPlacementWithMeta,
   updateAdvertisement,
 } from '../lib/services/ads';
-import { invalidateHomepageCache } from '../lib/services/stations';
+import { invalidatePublicCatalogCache } from '../lib/services/stations';
 import {
   AuthenticatedRequest,
   isUserOwnerOfStation,
   requireAuth,
   requireRole,
 } from '../middleware/auth';
+import { applyNoStoreHeaders, applyPublicCacheHeaders } from '../middleware/http-cache';
 
 export const advertisementsRouter = Router();
 
@@ -29,7 +30,16 @@ advertisementsRouter.get('/serve', async (req, res) => {
     if (!parsed.success) {
       return sendError(res, 'VALIDATION_ERROR', 'Invalid ad serve parameters', 400, parsed.error.flatten());
     }
-    const ad = await serveAdForPlacement(parsed.data.placement, parsed.data.stationId);
+    const { value: ad, source } = await serveAdForPlacementWithMeta(
+      parsed.data.placement,
+      parsed.data.stationId
+    );
+    applyPublicCacheHeaders(res, {
+      maxAge: 15,
+      sMaxAge: 30,
+      staleWhileRevalidate: 60,
+      cacheSource: source,
+    });
     return sendSuccess(res, ad);
   } catch (error) {
     console.error('GET /api/advertisements/serve error:', error);
@@ -39,6 +49,7 @@ advertisementsRouter.get('/serve', async (req, res) => {
 
 advertisementsRouter.get('/', async (_req, res) => {
   try {
+    applyNoStoreHeaders(res);
     const ads = await listAllAdvertisements();
     return sendSuccess(res, ads);
   } catch (error) {
@@ -72,7 +83,7 @@ advertisementsRouter.post('/', requireAuth, async (req: AuthenticatedRequest, re
     }
 
     const created = await createAdvertisement(parsed.data);
-    invalidateHomepageCache();
+    await invalidatePublicCatalogCache();
     return sendSuccess(res, created, 201);
   } catch (error) {
     console.error('POST /api/advertisements error:', error);
@@ -91,7 +102,7 @@ advertisementsRouter.patch('/:id', requireAuth, requireRole('ADMIN'), async (req
     if (!updated) {
       return sendError(res, 'NOT_FOUND', 'Advertisement not found', 404);
     }
-    invalidateHomepageCache();
+    await invalidatePublicCatalogCache();
     return sendSuccess(res, updated);
   } catch (error) {
     console.error('PATCH /api/advertisements/:id error:', error);

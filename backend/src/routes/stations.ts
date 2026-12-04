@@ -8,11 +8,11 @@ import {
 } from '../lib/validation/station';
 import {
   generateUniqueStationSlug,
-  getHomepageData,
-  getPublicStationBySlug,
-  invalidateHomepageCache,
+  getHomepageDataWithMeta,
+  getPublicStationBySlugWithMeta,
+  invalidatePublicCatalogCache,
   listAdminStations,
-  queryPublicStations,
+  queryPublicStationsWithMeta,
   serializeStation,
 } from '../lib/services/stations';
 
@@ -27,14 +27,21 @@ import {
   requireAuth,
   requireStationOwner,
 } from '../middleware/auth';
+import { applyNoStoreHeaders, applyPublicCacheHeaders } from '../middleware/http-cache';
 import { createAdSchema, updateAdSchema } from '../lib/validation/ad';
 
 export const stationsRouter = Router();
 
 stationsRouter.get('/homepage', async (_req, res) => {
   try {
-    const data = await getHomepageData();
-    return sendSuccess(res, data);
+    const { value, source } = await getHomepageDataWithMeta();
+    applyPublicCacheHeaders(res, {
+      maxAge: 30,
+      sMaxAge: 60,
+      staleWhileRevalidate: 300,
+      cacheSource: source,
+    });
+    return sendSuccess(res, value);
   } catch (error) {
     console.error('GET /api/stations/homepage error:', error);
     return sendError(res, 'INTERNAL_ERROR', 'Failed to load homepage data', 500);
@@ -43,6 +50,7 @@ stationsRouter.get('/homepage', async (_req, res) => {
 
 stationsRouter.get('/admin', async (_req, res) => {
   try {
+    applyNoStoreHeaders(res);
     const data = await listAdminStations();
     return sendSuccess(res, data);
   } catch (error) {
@@ -58,7 +66,13 @@ stationsRouter.get('/', async (req, res) => {
       return sendError(res, 'VALIDATION_ERROR', 'Invalid query parameters', 400, parsed.error.flatten());
     }
 
-    const result = await queryPublicStations(parsed.data);
+    const { value: result, source } = await queryPublicStationsWithMeta(parsed.data);
+    applyPublicCacheHeaders(res, {
+      maxAge: 30,
+      sMaxAge: 60,
+      staleWhileRevalidate: 300,
+      cacheSource: source,
+    });
     return sendSuccess(res, result.items, 200, result.meta);
   } catch (error) {
     console.error('GET /api/stations error:', error);
@@ -69,13 +83,23 @@ stationsRouter.get('/', async (req, res) => {
 stationsRouter.get('/:slug', async (req: AuthenticatedRequest, res) => {
   try {
     const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
-    const result = await getPublicStationBySlug(
+    const { value: result, source } = await getPublicStationBySlugWithMeta(
       slug,
       req.auth?.userId,
       req.auth?.role
     );
     if (!result) {
       return sendError(res, 'NOT_FOUND', 'Radio station not found', 404);
+    }
+    if (req.auth?.userId) {
+      applyNoStoreHeaders(res);
+    } else {
+      applyPublicCacheHeaders(res, {
+        maxAge: 30,
+        sMaxAge: 60,
+        staleWhileRevalidate: 300,
+        cacheSource: source,
+      });
     }
     return sendSuccess(res, result);
   } catch (error) {
@@ -174,7 +198,7 @@ stationsRouter.post('/', async (req, res) => {
       },
     });
 
-    invalidateHomepageCache();
+    await invalidatePublicCatalogCache();
     return sendSuccess(res, serializeStation(created), 201);
   } catch (error) {
     console.error('POST /api/stations error:', error);
@@ -285,7 +309,7 @@ stationsRouter.patch('/:id', async (req, res) => {
       });
     });
 
-    invalidateHomepageCache();
+    await invalidatePublicCatalogCache();
     return sendSuccess(res, serializeStation(updated));
   } catch (error) {
     console.error('PATCH /api/stations/:id error:', error);
@@ -296,6 +320,7 @@ stationsRouter.patch('/:id', async (req, res) => {
 // Station-scoped advertisement management (ONLY registered owners of this station can add/edit/delete ads)
 stationsRouter.get('/:id/ads', requireAuth, requireStationOwner, async (req, res) => {
   try {
+    applyNoStoreHeaders(res);
     const stationId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const station = await prisma.radioStation.findUnique({
       where: { id: stationId },
@@ -337,6 +362,7 @@ stationsRouter.post('/:id/ads', requireAuth, requireStationOwner, async (req, re
       ownershipScope: 'STATION_OWNED',
       stationId,
     });
+    await invalidatePublicCatalogCache();
     return sendSuccess(res, created, 201);
   } catch (error) {
     console.error('POST /api/stations/:id/ads error:', error);
@@ -356,6 +382,7 @@ stationsRouter.patch('/:id/ads/:adId', requireAuth, requireStationOwner, async (
     if (!updated) {
       return sendError(res, 'NOT_FOUND', 'Station advertisement not found or access denied', 404);
     }
+    await invalidatePublicCatalogCache();
     return sendSuccess(res, updated);
   } catch (error) {
     console.error('PATCH /api/stations/:id/ads/:adId error:', error);
@@ -371,6 +398,7 @@ stationsRouter.delete('/:id/ads/:adId', requireAuth, requireStationOwner, async 
     if (!deleted) {
       return sendError(res, 'NOT_FOUND', 'Station advertisement not found or access denied', 404);
     }
+    await invalidatePublicCatalogCache();
     return sendSuccess(res, { deleted: true });
   } catch (error) {
     console.error('DELETE /api/stations/:id/ads/:adId error:', error);
