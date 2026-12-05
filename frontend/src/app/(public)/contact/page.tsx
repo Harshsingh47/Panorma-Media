@@ -20,8 +20,8 @@ const DIRECT_CONTACTS = [
     name: 'Harshpreet Singh',
     role: 'Digital & Technical Operations Lead | Panorama Media',
     specialization: '(Web, Live Radio Streaming & Social Media)',
-    phoneDisplay: '+917018227148',
-    telHref: 'tel:+917018227148',
+    phoneDisplay: '+9170182 27148',
+    telHref: 'tel:+9170182 27148',
     whatsappHref: 'https://wa.me/917018227148',
   },
 ] as const;

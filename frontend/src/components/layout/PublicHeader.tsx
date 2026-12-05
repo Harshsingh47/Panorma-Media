@@ -112,7 +112,7 @@ export function PublicHeader() {
               PANORAMA <span className="text-[#f96b07]">GROUP</span>
             </span>
             <span className="block text-[9px] font-semibold uppercase tracking-[0.3em] text-zinc-500">
-              RADIO ONLINE
+              ONLINE RADIO
             </span>
           </div>
           <span className="hidden items-center gap-0.5 pl-1 xl:flex" aria-hidden="true">

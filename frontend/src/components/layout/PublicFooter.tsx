@@ -18,7 +18,7 @@ export function PublicFooter() {
                   PANORAMA <span className="text-[#f96b07]">GROUP</span>
                 </span>
                 <span className="block text-[9px] font-semibold uppercase tracking-[0.28em] text-zinc-400">
-                  RADIO ONLINE
+                  ONLINE RADIO
                 </span>
               </div>
             </Link>
