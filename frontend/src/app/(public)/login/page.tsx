@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/components/auth/AuthContext';
+import { formatApiErrorMessage } from '@/lib/utils';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -40,7 +41,7 @@ export default function LoginPage() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        setError(json.error?.message ?? 'Authentication failed.');
+        setError(formatApiErrorMessage(json, 'Authentication failed.'));
         return;
       }
 
@@ -201,6 +202,7 @@ export default function LoginPage() {
               <Input
                 required
                 type="password"
+                minLength={tab === 'register' ? 6 : 1}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Min 6 characters"

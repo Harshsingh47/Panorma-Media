@@ -10,10 +10,12 @@ import {
 import { registerStationOwnerAndStationSchema } from '../lib/validation/auth';
 import { generateUniqueStationSlug, serializeStation } from '../lib/services/stations';
 import { AuthenticatedRequest } from '../middleware/auth';
+import { applyNoStoreHeaders } from '../middleware/http-cache';
 
 export const stationApplicationsRouter = Router();
 
 stationApplicationsRouter.post('/register-station', async (req: AuthenticatedRequest, res) => {
+  applyNoStoreHeaders(res);
   try {
     const parsed = registerStationOwnerAndStationSchema.safeParse(req.body);
     if (!parsed.success) {

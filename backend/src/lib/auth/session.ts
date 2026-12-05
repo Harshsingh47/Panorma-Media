@@ -82,12 +82,19 @@ export function verifySessionToken(token: string): SessionPayload | null {
   }
 }
 
-export function getSessionCookieOptions() {
+export function getClearSessionCookieOptions() {
   return {
     httpOnly: true,
     sameSite: 'lax' as const,
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge: SESSION_TTL_SECONDS,
+  };
+}
+
+export function getSessionCookieOptions() {
+  return {
+    ...getClearSessionCookieOptions(),
+    // Express expects maxAge in milliseconds (SESSION_TTL_SECONDS is 7 days in seconds).
+    maxAge: SESSION_TTL_SECONDS * 1000,
   };
 }

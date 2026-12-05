@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Select, Textarea } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/components/auth/AuthContext';
+import { formatApiErrorMessage } from '@/lib/utils';
 
 interface RegisterStationFormProps {
   categories: CategoryDTO[];
@@ -87,7 +88,7 @@ export function RegisterStationForm({ categories, locations }: RegisterStationFo
 
       const json = await res.json();
       if (!res.ok || !json.success) {
-        setError(json.error?.message ?? 'Station registration failed.');
+        setError(formatApiErrorMessage(json, 'Station registration failed.'));
         return;
       }
 

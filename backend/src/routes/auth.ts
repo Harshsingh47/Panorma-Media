@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../lib/db';
 import { sendError, sendSuccess } from '../lib/api-response';
 import {
+  getClearSessionCookieOptions,
   getSessionCookieOptions,
   hashPassword,
   SESSION_COOKIE_NAME,
@@ -10,6 +11,7 @@ import {
 } from '../lib/auth/session';
 import { loginSchema, registerUserSchema } from '../lib/validation/auth';
 import { AuthenticatedRequest } from '../middleware/auth';
+import { applyNoStoreHeaders } from '../middleware/http-cache';
 
 export const authRouter = Router();
 
@@ -68,6 +70,7 @@ async function getUserProfileWithStations(userId: string) {
 }
 
 authRouter.post('/register', async (req, res) => {
+  applyNoStoreHeaders(res);
   try {
     const parsed = registerUserSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -126,6 +129,7 @@ authRouter.post('/register', async (req, res) => {
 });
 
 authRouter.post('/login', async (req, res) => {
+  applyNoStoreHeaders(res);
   try {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -158,11 +162,13 @@ authRouter.post('/login', async (req, res) => {
 });
 
 authRouter.post('/logout', (_req, res) => {
-  res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
+  applyNoStoreHeaders(res);
+  res.clearCookie(SESSION_COOKIE_NAME, getClearSessionCookieOptions());
   return sendSuccess(res, { loggedOut: true });
 });
 
 authRouter.get('/me', async (req: AuthenticatedRequest, res) => {
+  applyNoStoreHeaders(res);
   try {
     if (!req.auth) {
       return sendSuccess(res, null);
