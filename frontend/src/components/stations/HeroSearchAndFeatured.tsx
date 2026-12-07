@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Calendar,
@@ -18,6 +18,7 @@ import {
 import { StationCardDTO } from '@/types/station';
 import { useAudioPreview } from '@/components/player/Phase1PreviewProvider';
 import { FrequencyWaves } from '@/components/player/FrequencyWaves';
+import { HeroParticleScatter } from '@/components/stations/HeroParticleScatter';
 import { cn } from '@/lib/utils';
 
 const DEFAULT_DIAL_FREQUENCIES = ['92.7', '96.7', '99.5', '104.3'];
@@ -56,6 +57,7 @@ export function HeroSearchAndFeatured({
     isFavourite,
   } = useAudioPreview();
 
+  const heroRef = useRef<HTMLElement | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [eqEnabled, setEqEnabled] = useState(false);
   const [eqValues, setEqValues] = useState<number[]>(EQ_BANDS.map((b) => b.defaultVal));
@@ -99,7 +101,7 @@ export function HeroSearchAndFeatured({
   };
 
   return (
-    <section className="relative overflow-hidden bg-white pb-10">
+    <section ref={heroRef} className="relative overflow-hidden bg-white pb-10">
       {/* Studio Architectural Illustration Background */}
       <div className="pointer-events-none relative mx-auto max-w-[1440px]">
         <div className="relative min-h-[440px] sm:min-h-[480px] lg:min-h-[510px]">
@@ -111,6 +113,7 @@ export function HeroSearchAndFeatured({
           />
           <div className="absolute inset-0 bg-gradient-to-r from-white via-white/95 to-white/25 lg:via-white/85 lg:to-transparent" />
           <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white to-transparent" />
+          <HeroParticleScatter containerRef={heroRef} isLive={isLiveWave} />
 
           {/* Left Copy Column */}
           <div className="pointer-events-auto relative z-10 mx-auto max-w-7xl px-4 pt-10 pb-16 sm:px-6 lg:px-8 lg:pt-14">
