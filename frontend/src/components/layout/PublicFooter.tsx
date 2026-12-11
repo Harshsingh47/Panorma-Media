@@ -43,6 +43,7 @@ export function PublicFooter() {
               Broadcasters
             </h3>
             <ul className="mt-3 space-y-2 text-sm text-zinc-600">
+              <li><Link href="/pricing" className="hover:text-[#f96b07]">Broadcaster Plans</Link></li>
               <li><Link href="/register-station" className="hover:text-[#f96b07]">Register Your Station</Link></li>
               <li><Link href="/about" className="hover:text-[#f96b07]">About Us</Link></li>
               <li><Link href="/contact" className="hover:text-[#f96b07]">Contact Us</Link></li>

@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Loader2, Pause, Play, Radio, Volume2, VolumeX, X, AlertCircle } from 'lucide-react';
 import { StationCardDTO } from '@/types/station';
 import { FrequencyWaves } from '@/components/player/FrequencyWaves';
@@ -30,6 +31,8 @@ const FAVOURITES_STORAGE_KEY = 'airwave_phase1_favourites';
 const ACTIVE_STATION_STORAGE_KEY = 'panorma_active_station_v1';
 
 export function Phase1PreviewProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isEmbedRoute = pathname?.startsWith('/embed') ?? false;
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [currentStation, setCurrentStation] = useState<StationCardDTO | null>(null);
   const [playbackState, setPlaybackState] = useState<PlaybackState>('idle');
@@ -222,9 +225,9 @@ export function Phase1PreviewProvider({ children }: { children: React.ReactNode 
       }}
     >
       <audio ref={audioRef} preload="none" playsInline className="hidden" />
-      <div className={currentStation ? 'pb-24' : ''}>{children}</div>
+      <div className={currentStation && !isEmbedRoute ? 'pb-24' : ''}>{children}</div>
 
-      {currentStation ? (
+      {currentStation && !isEmbedRoute ? (
         <div
           role="region"
           aria-label="Global radio player"

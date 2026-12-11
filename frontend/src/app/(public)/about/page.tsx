@@ -101,6 +101,12 @@ export default function AboutPage() {
           Explore Live Radio Stations
         </Link>
         <Link
+          href="/pricing"
+          className="inline-flex h-11 items-center rounded-full border border-zinc-200 bg-white px-6 text-sm font-semibold text-[#111315] transition hover:border-[#111315]"
+        >
+          View Broadcaster Plans
+        </Link>
+        <Link
           href="/register-station"
           className="inline-flex h-11 items-center rounded-full border border-zinc-200 bg-white px-6 text-sm font-semibold text-[#111315] transition hover:border-[#111315]"
         >

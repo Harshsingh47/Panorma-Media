@@ -13,6 +13,7 @@ const navLinks = [
   { href: '/explore', label: 'Stations' },
   { href: '/categories', label: 'Genres' },
   { href: '/locations', label: 'Locations' },
+  { href: '/pricing', label: 'Plans' },
   { href: '/register-station', label: 'Register' },
   { href: '/contact', label: 'Contact' },
 ];
